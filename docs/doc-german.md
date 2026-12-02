@@ -521,6 +521,104 @@ der Plättchen) und `divisor` (eingestellte Gruppengröße).
 
 ---
 
+### Doppelter Zahlenstrahl (vam: doublenumberline)
+
+Ein bis drei doppelte Zahlenstrahle untereinander: jeweils ein oberer und ein
+unterer Zahlenstrahl mit einem gemeinsamen Balken. Rechts stehen die
+Schrittgrößen und die Schalter. Gedacht für proportionale Zusammenhänge.
+
+> Bisher gibt es nur den Modus `increase` (Hochrechnen). `decrease`
+> (Runterrechnen) und `single` (zwei einzelne Zahlenstrahle) folgen.
+
+#### Parameter
+
+**Modus und doppelte Zahlenstrahle**
+
+- `mode`: *\<string>* — `increase` (Hochrechnen). default increase
+- `pairs`: *\<int>* — Anzahl der doppelten Zahlenstrahle, 1 bis 3. Alle haben
+  denselben Maßstab. default 1
+- `colors`: *\<list>* — Farbe des Balkens je doppeltem Zahlenstrahl (siehe
+  [Farbangaben](#farbangaben)). default [[1,.6,0], DIVOVIOLET, DARKBLUE]
+
+**Zahlenstrahle**
+
+Wo *\<list>* steht, gilt eine einzelne Zahl für alle doppelten Zahlenstrahle,
+eine Liste enthält einen Wert je doppeltem Zahlenstrahl.
+
+- `upperunit`, `lowerunit`: *\<string>* — Größe am oberen bzw. unteren Strahl,
+  z. B. „Zeit in min". default leer
+- `upperstep`, `lowerstep`: *\<float>* oder *\<list>* — Schrittgrößen zu Beginn.
+  default leer
+- `uppergiven`, `lowergiven`: *\<float>* oder *\<list>*
+  - „Gegeben", wird nie angezeigt. Der obere Wert legt die Länge der Strahle
+    fest: zwei Schritte über ihn hinaus, bei mehreren doppelten Zahlenstrahlen
+    für den, der am meisten braucht. Beide zusammen geben das richtige
+    Verhältnis der Schrittgrößen vor (siehe `ratiook`).
+  - default leer, dann zehn Schritte
+- `upperdecimals`, `lowerdecimals`: *\<int>* — Nachkommastellen der Werte, 0 bis
+  4. default 2
+- `values`: *\<float>* oder *\<list>* — Stand des Balkens von 0 (Anfang) bis 1
+  (Ende). default 0
+- `hideupper`, `hidelower`: *\<bool>* — Strahl ausblenden: Strahl und Balken
+  bleiben, Werte und Bögen verschwinden. default false
+- `arcmaxrise`: *\<float>* — Größte Höhe eines kleinen Bogens. default .8
+
+**Schalter und Eingabefelder**
+
+Rechts steht für jeden doppelten Zahlenstrahl eine Zeile mit den Schrittgrößen
+(„15 er : 5 er"), darunter die Schalter. Ohne Wertepaare und Doppelschritte
+zeigen die Strahle keine Teilstriche, nur den Balken.
+
+| Name | Anzeige |
+|---|---|
+| `upperstep`, `lowerstep` | Eingabefelder der Schrittgrößen |
+| `labels` | Wertepaare |
+| `arcs` | Doppelschritte |
+| `arclabels` | Beschriftung der Doppelschritte |
+| `totalarc` | Gesamtbogen |
+| `totalarclabel` | Beschriftung des Gesamtbogens |
+| `fixratio` | pro fixieren: Ändert sich eine Schrittgröße, ändert sich die andere im selben Verhältnis |
+
+- `showtoggles`: *\<list of strings>* — Sichtbare Schalter und Felder. „pro
+  fixieren" ist immer sichtbar. default [upperstep, lowerstep]
+- `state<name>`: *\<bool>* — Anfangszustand eines Schalters, z. B.
+  `statearcs: true`. default false
+- `locktoggles`: *\<list of strings>* — Sichtbar, aber für Lernende nicht
+  änderbar, z. B. [fixratio]. Bei `upperstep` und `lowerstep` lassen sich die
+  Felder nicht mehr antippen. default []
+
+**Prüfung**
+
+- `targetvalues`: *\<list of floats>* — Werte am oberen Strahl, die jeder Balken
+  erreichen soll (siehe `targetsreached`). default []
+
+**Reset-Knopf**
+
+Wie beim [Rechteckfeld](#rechteckfeld-vam-distributive). Ohne feste Position
+sitzt er oben rechts, die Schalter rücken darunter.
+
+- `drawresetbutton`: *\<bool>* — default false
+- `resetbuttonsize`: *\<float>* — default 1
+- `resetbuttonx`, `resetbuttony`: *\<float>* — default NADA
+
+#### Rückgabewerte
+
+> Nur in divomath. (seit 7)
+
+| Bezeichner | Bedeutung |
+|---|---|
+| `ratiook` | Ob bei allen doppelten Zahlenstrahlen die Schrittgrößen im Verhältnis der gegebenen Werte stehen. Umgekehrt zählt auch: Ist 2 : 1 gegeben, sind 20 : 10 und 10 : 20 richtig. |
+| `ratiosok` | Dasselbe als Liste, je doppeltem Zahlenstrahl |
+| `targetsreached` | Ob alle Balken alle `targetvalues` erreichen. Ohne `targetvalues` leer. |
+| `stepsshown` | Anzahl der ganzen Schritte bis zum Balken, je doppeltem Zahlenstrahl |
+
+Außerdem werden alle Zustandsparameter zurückgemeldet, insbesondere
+`upperstep`, `lowerstep`, `values` und `state<name>`. Welche Schalter sichtbar
+oder gesperrt sind, gehört nicht zum Zustand: Eine Folie, die diese hier
+referenziert, kann andere Schalter zeigen.
+
+---
+
 ### Zahlenkarten (vam: numbercards)
 
 Stellenwertkarten, die sich auf- und zuklappen lassen. Zugeklappt zeigen sie

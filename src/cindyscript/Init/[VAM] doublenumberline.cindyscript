@@ -1,0 +1,668 @@
+/** v1 ******************************************************************************************
+* Double number line (doppelter Zahlenstrahl): one to three pairs of number lines with a
+* draggable bar, for proportional reasoning.
+*
+* Replaces [_VAM] doublenumberline, the port of divoVAM 3.1.0. Look and rules follow the tool of
+* the didactics team (dual-numberline-tool-sorted.html, December 2026), the requirements their
+* document of 2026-11-19.
+*
+* Recent changes:
+* 2026-12-02: New on the v7 framework: mode "increase" (Hochrechnen) with 1-3 pairs, arcs that
+*             grow with the bar, "pro fixieren", hidden number lines, state, results and reset
+************************************************************************************************/
+
+// Doppelter Zahlenstrahl
+if(VAM == "doublenumberline",
+
+// ================= //
+// A | Documentation //
+// ================= //
+
+DOCTEXT = "Doppelter Zahlenstrahl: ein bis drei Paare von Zahlenstrahlen mit einem gemeinsamen Balken. Die Schrittgrößen werden rechts eingegeben, die Schalter blenden Wertepaare, Doppelschritte und Gesamtbogen ein.";
+
+
+// ================= //
+// B | Configuration //
+// ================= //
+
+// Toggles and input fields, as named in showtoggles, locktoggles and state<name>
+'dnltogglenames = ["labels", "arcs", "arclabels", "totalarc", "totalarclabel", "fixratio"];
+'dnlfieldnames = ["upperstep", "lowerstep"];
+'dnltogglelabels = {
+	"labels": "Wertepaare",
+	"arcs": "Doppelschritte",
+	"arclabels": "Beschriftung",
+	"totalarc": "Gesamtbogen",
+	"totalarclabel": "Beschriftung",
+	"fixratio": "pro fixieren"
+};
+'dnlsubtoggles = ["arclabels", "totalarclabel"]; // drawn indented below the toggle before them
+'dnlalwaysshown = ["fixratio"]; // "pro fixieren" can be locked, but not hidden
+
+// A value or a list of values -> list with one entry per pair (a shorter list repeats its last entry)
+dnl per pair(value, n) := (
+	regional(l);
+	l = if(islist(value), value, [value]);
+	if(length(l) == 0, l = [NADA]);
+	apply(1..n, if(# <= length(l), l_#, l_(length(l))));
+);
+
+// Read in a function, so a reset can read it again from the initial
+// parameters (see doublenumberline reset()).
+doublenumberline configure(params) := (
+
+	// --- Mode and pairs ---
+	'mode = default to(params:"mode", "increase", false);
+	if(!contains(["increase"], 'mode),
+		warn at("VAM doublenumberline", "mode '" + 'mode + "' gibt es noch nicht, es wird increase verwendet");
+		'mode = "increase";
+	);
+	'pairs = round(min(3, max(1, default to(params:"pairs", 1, true))));
+	'colors = default to(params:"colors", [[1, .6, 0], DIVOVIOLET, DARKBLUE], true);
+	if(islist('colors), if(length('colors) > 0, if(isreal('colors_1), 'colors = ['colors]))); // a single colour
+	'colors = dnl per pair('colors, 3);
+
+	// --- Number lines ---
+	'upperunit = default to(params:"upperunit", "", false); // text, e.g. "Zeit in min", never parsed
+	'lowerunit = default to(params:"lowerunit", "", false);
+	'upperdecimals = round(min(4, max(0, default to(params:"upperdecimals", 2, true))));
+	'lowerdecimals = round(min(4, max(0, default to(params:"lowerdecimals", 2, true))));
+	'upperstep = dnl per pair(default to(params:"upperstep", NADA, true), 'pairs);
+	'lowerstep = dnl per pair(default to(params:"lowerstep", NADA, true), 'pairs);
+	'uppergiven = dnl per pair(default to(params:"uppergiven", NADA, true), 'pairs); // never shown
+	'lowergiven = dnl per pair(default to(params:"lowergiven", NADA, true), 'pairs); // never shown
+	'values = dnl per pair(default to(params:"values", 0, true), 'pairs); // positions of the bars
+	'hideupper = default to(params:"hideupper", false, true);
+	'hidelower = default to(params:"hidelower", false, true);
+	'targetvalues = default to(params:"targetvalues", [], true);
+	if(!islist('targetvalues), 'targetvalues = ['targetvalues]);
+
+	// --- Toggles and input fields ---
+	'showtoggles = to key list(default to(params:"showtoggles", ["upperstep", "lowerstep"], false));
+	'locktoggles = to key list(default to(params:"locktoggles", [], false));
+	'togglestates = {};
+	forall('dnltogglenames, name,
+		'togglestates:name = default to(params:("state" + name), false, true);
+	);
+
+	// --- Look and feel ---
+	'arcmaxrise = default to(params:"arcmaxrise", .8, true); // highest rise of a small arc
+
+	// --- Reset button ---
+	'drawresetbutton = default to(params:"drawresetbutton", false, true);
+	'resetbuttonsize = default to(params:"resetbuttonsize", 1, true);
+	'resetbuttonx = default to(params:"resetbuttonx", NADA, true);
+	'resetbuttony = default to(params:"resetbuttony", NADA, true);
+);
+
+doublenumberline configure(ENVIRONMENTALPARAMS);
+
+
+// ================= //
+// Divomath settings //
+// ================= //
+
+// Overwrite divomath result updating function.
+divomath update results() := if(ISDIVOMATH,
+	divomath clear results();
+
+	divomath put result("ratiook", doublenumberline ratiook()); // step sizes in the right ratio, for every pair
+	divomath put result("ratiosok", apply(dnlpairs, #:"ratiook")); // ... per pair
+	divomath put result("targetsreached", doublenumberline targetsreached()); // the bars show all targetvalues
+	divomath put result("stepsshown", apply(dnlpairs, length(#:"reached"))); // whole steps up to the bar, per pair
+
+	divomath post results()
+);
+
+// Overwrite divomath setState()
+divomath set state() := (
+	regional(state);
+
+	state = {
+		"mode" : 'mode,
+		"pairs" : 'pairs,
+		"colors" : 'colors,
+		"upperunit" : 'upperunit,
+		"lowerunit" : 'lowerunit,
+		"upperdecimals" : 'upperdecimals,
+		"lowerdecimals" : 'lowerdecimals,
+		"upperstep" : apply(dnlpairs, #:"step":"upper"),
+		"lowerstep" : apply(dnlpairs, #:"step":"lower"),
+		"uppergiven" : 'uppergiven,
+		"lowergiven" : 'lowergiven,
+		"values" : apply(dnlpairs, #:"value"),
+		"hideupper" : 'hideupper,
+		"hidelower" : 'hidelower,
+		"targetvalues" : 'targetvalues
+	};
+	// Toggle states, but not which toggles are shown or locked: a slide referencing this one
+	// can show other toggles
+	forall('dnltogglenames, name, state:("state" + name) = toggles:name:"state");
+
+	state; // Return
+);
+
+
+// ===================== //
+// C | Class Definitions //
+// ===================== //
+
+// C.1 | Helpers
+
+// A number greater than 0 (step sizes and given values must be)
+dnl positive(x) := if(isreal(x), x > 0, false);
+
+// Number for display: at most "decimals" decimal places, decimal comma
+dnl format(x, decimals) := if(isreal(x),
+	replace(format(round(x * 10^decimals) / 10^decimals, decimals), ".", ",");
+,
+	"";
+);
+
+// Number word for the total arc: "ein 15er", but numeral() says "eins"
+dnl numberword(n) := if(n == 1, "ein", numeral(n));
+
+// State of a toggle, also of a hidden one
+dnl on(name) := toggles:name:"state";
+
+// Tick across both number lines, or only on the one that is not hidden
+dnl draw tick(x, ylower, yupper, overshoot, col) := (
+	if(!'hideupper & !'hidelower,
+		draw([x, ylower - overshoot], [x, yupper + overshoot], size->1, color->col);
+	,
+		if(!'hideupper, draw([x, yupper - overshoot], [x, yupper + overshoot], size->1, color->col));
+		if(!'hidelower, draw([x, ylower - overshoot], [x, ylower + overshoot], size->1, color->col));
+	);
+);
+
+// Total arc with an arrow head, taken over from the didactics team's tool.
+// It starts above the label of the first small arc (xstart, "startrise" away from the baseline
+// ybase) and ends on the baseline at xend with a vertical tangent, where the arrow head sits.
+// side: 1 = above the baseline, -1 = below
+// Returns [x of the highest point, vertical radius] (to place the label)
+dnl total arc(xstart, xend, ybase, startrise, side, col) := (
+	regional(r, a, b, cx, t0, tip);
+	r = .6; // the start lies at 60 % of the height of the arc
+	b = startrise / r;
+	a = (xend - xstart) * (1 - sqrt(1 - r*r)) / (r*r);
+	cx = xend - a;
+	t0 = arccos((xstart - cx) / a);
+	if(side > 0,
+		connect(ellipse([cx, ybase], a, b, NADA, 0, t0, 40), color->col);
+	,
+		connect(ellipse([cx, ybase], a, b, NADA, 2*PI - t0, 2*PI, 40), color->col);
+	);
+	tip = [xend, ybase];
+	draw(tip, tip + .3*[sin(25°), side*cos(25°)], size->2, color->col);
+	draw(tip, tip + .3*[-sin(25°), side*cos(25°)], size->2, color->col);
+	[cx, b];
+);
+
+
+// C.2 | Double number line: an upper and a lower number line with a common bar
+new DoubleNumberline(coord, width, index) := (
+	regional(o);
+	o = new VAMobject("doublenumberline");
+
+	// Look and feel
+	o:"coord" = coord; // left end (0) of the lower number line
+	o:"width" = width; // from 0 to the end of the number lines
+	o:"gap" = .64; // distance between the two number lines
+	o:"index" = index;
+	o:"color" = [1, .6, 0]; // bar
+	o:"arccolor" = DZLMCOLORBLUE;
+	o:"labelcolor" = grey(.5);
+	o:"fontsize" = 14 * FONTSCALE;
+	o:"arcfontsize" = 12 * FONTSCALE;
+	o:"totalarcmax" = 100; // highest vertical radius of the total arc, set by the layout
+	o:"isclickable" = true;
+	o:"ismoveable" = true;
+
+	// Values
+	o:"value" = 0; // position of the bar, 0 .. 1
+	o:"precision" = .001;
+	o:"snap" = .005; // the bar snaps to a tick closer than this (part of the width)
+	o:"step" = {"upper": NADA, "lower": NADA};
+	o:"given" = {"upper": NADA, "lower": NADA};
+	o:"end" = NADA; // value at the end of the upper number line, the same for all pairs
+	o:"factor" = NADA; // upper/lower step size while "pro fixieren" is on
+
+	// Whole upper steps up to the end, their ticks as part of the width, those up to the bar
+	o:"divisions" := if(dnl positive(my("step"):"upper") & dnl positive(my("end")),
+		floor(my("end") / my("step"):"upper" + .0001);
+	,
+		0;
+	);
+	o:"ticks" := apply(1..my("divisions"), # * my("step"):"upper" / my("end"));
+	o:"reached" := select(my("ticks"), # < my("value") + .001);
+
+	// Step sizes in the ratio of the given values, or of their inverse
+	o:"ratiook" := (
+		regional(r, g);
+		if(dnl positive(my("step"):"upper") & dnl positive(my("step"):"lower")
+			& dnl positive(my("given"):"upper") & dnl positive(my("given"):"lower"),
+			r = my("step"):"upper" / my("step"):"lower";
+			g = my("given"):"upper" / my("given"):"lower";
+			|r - g| < .000001 * g % |r - 1/g| < .000001 / g;
+		,
+			false;
+		);
+	);
+
+	// Label sizes, whether the values turn and which labels are left out where they don't fit.
+	// Measured once per change of the steps (see "measure"), not while drawing.
+	o:"m" = {};
+	o:"measure" := (
+		regional(m, d, side, step, decimals, texts, w);
+		m = {};
+		m:"labelheight" = text box size("0", my("fontsize"), NADA):"h";
+		m:"archeight" = text box size("0", my("arcfontsize"), NADA):"h";
+		d = if(length(my("ticks")) > 0, my("ticks")_1 * my("width"), 0); // distance of two ticks
+		m:"tickdistance" = d;
+		forall(["upper", "lower"], side,
+			step = my("step"):side;
+			decimals = if(side == "upper", 'upperdecimals, 'lowerdecimals);
+			m:("rotate" + side) = false;
+			m:("labelwidth" + side) = 0;
+			m:("every" + side) = 1; // only every n-th value, if even turned ones don't fit
+			m:("arcevery" + side) = 1; // only every n-th arc label
+			if(dnl positive(step) & d > 0,
+				// all values of the line count, so they don't turn back and forth while dragging
+				texts = apply(1..my("divisions"), dnl format(# * step, decimals));
+				w = max(apply(texts, text box size(#, my("fontsize"), NADA):"w"));
+				m:("labelwidth" + side) = w;
+				m:("rotate" + side) = d - w < .25;
+				if(m:("rotate" + side), m:("every" + side) = ceil((m:"labelheight" + .1) / d));
+				w = text box size(dnl format(step, decimals) + "er", my("arcfontsize"), NADA):"w";
+				m:("arcevery" + side) = max(1, ceil((w + .2) / d));
+			);
+		);
+		self():"m" = m;
+	);
+
+	// Shape & hitbox: both number lines
+	o:"hitbox" := rectangle(my("coord") - [.3, .35], my("width") + .6, my("gap") + .7);
+	o:"ishot" := inrectangle(my("hitbox"), mouse().xy);
+
+	o:"draw" := (
+		regional(x0, w, yl, yu, xa, xv, reached, tickset);
+		x0 = my("coord")_1;
+		w = my("width");
+		yl = my("coord")_2;
+		yu = yl + my("gap");
+		xa = x0 + w + .5; // tip of the arrows
+		xv = x0 + my("value") * w; // front of the bar
+
+		// Number lines with arrow heads
+		forall([yu, yl],
+			draw([x0 - .25, #], [xa, #], size->4, color->[0,0,0]);
+			draw([xa, #], [xa, #] + .25*[cos(155°), sin(155°)], size->4, color->[0,0,0]);
+			draw([xa, #], [xa, #] + .25*[cos(205°), sin(205°)], size->4, color->[0,0,0]);
+		);
+
+		// Bar on both number lines
+		if(my("value") > 0,
+			fillpoly(rounded rectangle poly([x0, yu - .2], my("value") * w, .4, .1, 4), color->my("color"), alpha->.5);
+			fillpoly(rounded rectangle poly([x0, yl - .2], my("value") * w, .4, .1, 4), color->my("color"), alpha->.5);
+		);
+
+		// Ticks up to the bar: with labels or arcs all, with the total arc alone first and last
+		reached = my("reached");
+		tickset = [];
+		if(dnl on("labels") % dnl on("arcs"), tickset = reached);
+		if(!dnl on("labels") & !dnl on("arcs") & dnl on("totalarc") & length(reached) > 0,
+			tickset = [reached_1, reached_(length(reached))];
+		);
+		forall(tickset, dnl draw tick(x0 + # * w, yl, yu, .25, [0,0,0]));
+
+		// Start and end
+		dnl draw tick(x0, yl, yu, .4, grey(.3));
+		if(dnl positive(my("end")), dnl draw tick(x0 + w, yl, yu, .4, grey(.3)));
+
+		// Front of the bar
+		if(my("value") > 0, draw([xv, yl - .25], [xv, yu + .25], size->2.5, color->my("color")));
+
+		// Labels and arcs above the upper and below the lower number line
+		if(!'hideupper, eval(my("drawside"), 'side->1));
+		if(!'hidelower, eval(my("drawside"), 'side->-1));
+
+		// Units right of the arrows
+		drawtext([xa + .3, yu - .17], 'upperunit, size->my("fontsize"), color->grey(.2));
+		drawtext([xa + .3, yl - .17], 'lowerunit, size->my("fontsize"), color->grey(.2));
+
+		// Debug stuff
+		if(LOGLEVEL > LOGWARN, drawpoly(my("hitbox"), color->[1,0,0]));
+	);
+
+	// Labels and arcs of one number line, eval with 'side (1 = upper, -1 = lower)
+	o:"drawside" := (
+		regional(s, side, base, step, decimals, x0, w, m, d, th, ah, ticks, reached, rotate,
+			pos, text, b, k, f, tprev, tk, cx, cy, firstonly, arcsdrawn, arclabelsdrawn, labelrow, top,
+			everylabel, endlabel, start, rise, info, col);
+		s = 'side;
+		side = if(s > 0, "upper", "lower");
+		base = my("coord")_2 + if(s > 0, my("gap"), 0);
+		step = my("step"):side;
+		decimals = if(s > 0, 'upperdecimals, 'lowerdecimals);
+		x0 = my("coord")_1;
+		w = my("width");
+		m = my("m");
+		d = m:"tickdistance";
+		th = m:"labelheight";
+		ah = m:"archeight";
+		ticks = my("ticks");
+		reached = my("reached");
+		rotate = m:("rotate" + side);
+
+		labelrow = .55;
+
+		if(length(ticks) > 0 & dnl positive(step),
+
+			// Rows away from the number line: small arcs, their labels, the values (upright or turned)
+			firstonly = !dnl on("arcs") & dnl on("totalarc") & dnl on("labels");
+			arcsdrawn = dnl on("arcs") % firstonly;
+			arclabelsdrawn = arcsdrawn & dnl on("arclabels");
+			b = min(d / (2*PHI), 'arcmaxrise);
+			if(arcsdrawn,
+				labelrow = if(arclabelsdrawn, .1 + b + .1 + ah + .12, max(.55, .1 + b + .15));
+			);
+
+			// Values at the ticks up to the bar; with the total arc but without arcs only first and last
+			if(dnl on("labels"),
+				forall(1..length(reached), k,
+					everylabel = (dnl on("arcs") % !dnl on("totalarc")) & mod(k, m:("every" + side)) == 0;
+					endlabel = !dnl on("arcs") & dnl on("totalarc") & (k == 1 % k == length(reached));
+					if(everylabel % endlabel,
+						pos = [x0 + reached_k * w, base];
+						text = dnl format(k * step, decimals);
+						if(rotate,
+							drawtext(pos + [th/2, s*labelrow], text, size->my("fontsize"), color->my("labelcolor"),
+								angle->90°, align->if(s > 0, "left", "right"));
+						,
+							drawtext(pos + [0, if(s > 0, labelrow, -labelrow - th)], text, size->my("fontsize"),
+								color->my("labelcolor"), align->"center");
+						);
+					);
+				);
+			);
+
+			// Small arcs, the one of the step the bar is in grows with the bar. With the total arc and
+			// values, but without arcs, the first arc shows what one step is.
+			if(arcsdrawn,
+				forall(1..length(ticks), k,
+					tk = ticks_k;
+					tprev = if(k == 1, 0, ticks_(k-1));
+					f = if(my("value") >= tk - .001, 1, if(my("value") > tprev, (my("value") - tprev) / (tk - tprev), 0));
+					if(firstonly & (k > 1 % f < 1), f = 0);
+					if(f > 0,
+						cx = x0 + (tprev + tk) / 2 * w;
+						cy = base + s*.1;
+						if(s > 0,
+							connect(ellipse([cx, cy], d/2, b, NADA, PI*(1-f), PI, 16), color->my("arccolor"));
+						,
+							connect(ellipse([cx, cy], d/2, b, NADA, PI, PI*(1+f), 16), color->my("arccolor"));
+						);
+						if(f == 1 & dnl on("arclabels") & mod(k, m:("arcevery" + side)) == 0,
+							text = dnl format(step, decimals) + "er";
+							drawtext([cx, cy + if(s > 0, b + .1, -b - .1 - ah)], text, size->my("arcfontsize"),
+								color->my("arccolor"), align->"center");
+						);
+					);
+				);
+			);
+
+			// Total arc from the middle of the first step to the last tick up to the bar, starting
+			// above the highest row
+			if(dnl on("totalarc") & length(reached) > 0,
+				start = x0 + d/2;
+				if(x0 + reached_(length(reached)) * w - start > .001,
+					top = .55;
+					if(arcsdrawn, top = max(top, .1 + b));
+					if(arclabelsdrawn, top = max(top, .1 + b + .1 + ah));
+					if(dnl on("labels"), top = max(top, labelrow + if(rotate, m:("labelwidth" + side), th)));
+					rise = top + .05 - .1;
+					rise = min(rise, .6 * my("totalarcmax")); // several pairs: stay inside the own space
+					col = my("arccolor") + [100,0,0]/255;
+					info = dnl total arc(start, x0 + reached_(length(reached)) * w, base + s*.1, rise, s, col);
+					if(dnl on("totalarclabel"),
+						text = dnl numberword(length(reached)) + " " + dnl format(step, decimals) + "er";
+						drawtext([info_1, base + s*(.1 + info_2 + .1) - if(s > 0, 0, ah)], text,
+							size->my("arcfontsize"), color->col, align->"center");
+					);
+				);
+			);
+		);
+
+		// "0" at the start, in the row of the values
+		drawtext([x0, base + if(s > 0, labelrow, -labelrow - th)], "0", size->my("fontsize"),
+			color->my("labelcolor"), align->"center");
+	);
+
+	// Moving the bar
+	o:"setvalue" := (
+		regional(newvalue, ticks, nearest);
+		newvalue = (mouse().xy_1 - my("coord")_1) / my("width");
+		ticks = [0] ++ my("ticks") ++ [1];
+		nearest = min with index(apply(ticks, |# - newvalue|)); // [distance, index]
+		if(nearest_1 < my("snap"), newvalue = ticks_(nearest_2));
+		newvalue = min(1, max(0, newvalue));
+		self():"value" = my("precision") * round(newvalue / my("precision"));
+	);
+
+	o:"move" := if(my("ismoveable"), my("setvalue"));
+	o:"moveend" := divomath push results();
+	o:"click" := if(my("isclickable"),
+		my("setvalue");
+		divomath push results();
+	);
+
+	o; // Return the object.
+);
+
+
+// C.3 | Updates after a change of the step sizes
+
+// Common end of the upper number lines: two steps beyond the given value, for the pair that
+// needs the most (all pairs have the same scale)
+doublenumberline update ends() := (
+	regional(ends, g, e);
+	ends = [];
+	forall(dnlpairs, p,
+		if(dnl positive(p:"step":"upper"),
+			g = p:"given":"upper";
+			if(!dnl positive(g), g = 10 * p:"step":"upper"); // without given value: ten steps
+			ends = ends :> (floor(g / p:"step":"upper" + .0001) + 2) * p:"step":"upper";
+		);
+	);
+	e = if(length(ends) > 0, max(ends), NADA);
+	forall(dnlpairs, p,
+		p:"end" = e;
+		p:"value" = min(1, p:"value");
+		p:"measure";
+	);
+);
+
+// "pro fixieren": while on, every pair keeps the ratio of its step sizes
+doublenumberline update factors() := forall(dnlpairs, p,
+	p:"factor" = if(dnl on("fixratio") & dnl positive(p:"step":"upper") & dnl positive(p:"step":"lower"),
+		p:"step":"upper" / p:"step":"lower";
+	,
+		NADA;
+	);
+);
+
+// After the input of a step size field
+doublenumberline set step(tf) := (
+	regional(p, side, other, newvalue);
+	p = dnlpairs_(tf:"pair");
+	side = tf:"side";
+	other = if(side == "upper", "lower", "upper");
+	newvalue = parse(replace(tf:"value" + "", ",", "."));
+	if(!dnl positive(newvalue), newvalue = NADA);
+	p:"step":side = newvalue;
+
+	if(dnl positive(newvalue) & dnl positive(p:"factor"),
+		p:"step":other = if(side == "upper", newvalue / p:"factor", newvalue * p:"factor");
+		textfields:(other + tf:"pair"):"value" = replace(dnl format(p:"step":other,
+			if(other == "upper", 'upperdecimals, 'lowerdecimals)), ",", ".");
+	);
+	// a factor can only be found once both step sizes are there
+	if(dnl on("fixratio") & !dnl positive(p:"factor"), doublenumberline update factors());
+
+	doublenumberline update ends();
+	divomath push results();
+);
+
+// Results
+doublenumberline ratiook() := length(select(dnlpairs, !#:"ratiook")) == 0;
+doublenumberline targetsreached() := if(length('targetvalues) == 0, NADA,
+	length(select(dnlpairs, p,
+		!dnl positive(p:"end") % length(select('targetvalues, p:"value" * p:"end" < # - .000001)) > 0
+	)) == 0;
+);
+
+
+// ================== //
+// D | Initialization //
+// ================== //
+
+// Built in a function, so a reset can build everything again.
+doublenumberline build() := (
+	regional(margin, uiscale, fs, rowheight, toggleheight, top, bottom, panelright, panelx, panelwidth,
+		shownfields, showntoggles, rowwidth, unitwidth, x0, linewidth, slot, y, i, p, tf, t, indent,
+		keyboardcoord, resetcoord, colonwidth);
+
+	margin = .4;
+	fs = 14 * FONTSCALE * UISCALE;
+	rowheight = .75 * UISCALE;
+	toggleheight = .75 * UISCALE;
+	top = VRTOPRIGHT_2 - margin;
+	bottom = VRBOTTOMRIGHT_2 + margin;
+	panelright = VRTOPRIGHT_1 - margin;
+
+	// === Reset button at the top right, the panel starts below it ===
+	if('drawresetbutton,
+		resetcoord = VRTOPRIGHT - ('resetbuttonsize + margin) * [1,1];
+		if(!isundefined('resetbuttonx), resetcoord_1 = 'resetbuttonx);
+		if(!isundefined('resetbuttony), resetcoord_2 = 'resetbuttony);
+		resetbutton = new ResetButton(resetcoord, 'resetbuttonsize);
+		resetbutton:"reset" := doublenumberline reset();
+		if(isundefined('resetbuttonx) & isundefined('resetbuttony), top = top - 'resetbuttonsize - margin);
+	);
+
+	// === Width of the panel on the right: step sizes per pair, toggles ===
+	shownfields = select('dnlfieldnames, contains('showtoggles, #));
+	showntoggles = select('dnltogglenames, contains('showtoggles, #) % contains('dnlalwaysshown, #));
+	colonwidth = text box size("er :", fs, NADA):"w";
+	rowwidth = if(length(shownfields) > 0, (.8 + 1.3 + .2 + colonwidth + .3 + 1.3 + .2) * UISCALE
+		+ text box size("er", fs, NADA):"w", 0);
+	panelwidth = max([rowwidth, text box size("Schrittgröße", fs, NADA):"w"] ++ apply(showntoggles,
+		if(contains('dnlsubtoggles, #), .6, 0) + (1 + .2) * UISCALE + text box size('dnltogglelabels:#, fs, NADA):"w"));
+	panelx = panelright - panelwidth;
+
+	// === Pairs: one below the other, left of the panel ===
+	unitwidth = max([text box size('upperunit, 14 * FONTSCALE, NADA):"w", text box size('lowerunit, 14 * FONTSCALE, NADA):"w"]);
+	x0 = VRTOPLEFT_1 + margin + .3;
+	linewidth = panelx - .6 - unitwidth - .3 - .5 - x0;
+	slot = min(6.5, (VRTOPRIGHT_2 - VRBOTTOMRIGHT_2 - 2*margin) / 'pairs); // pairs from the top
+
+	dnlpairs = [];
+	forall(1..'pairs, i,
+		p = new DoubleNumberline([x0, VRTOPRIGHT_2 - margin - (i - .5) * slot - .32], linewidth, i);
+		p:"color" = 'colors_i;
+		p:"step" = {"upper": 'upperstep_i, "lower": 'lowerstep_i};
+		p:"given" = {"upper": 'uppergiven_i, "lower": 'lowergiven_i};
+		p:"value" = if(isreal('values_i), min(1, max(0, 'values_i)), 0);
+		p:"totalarcmax" = slot/2 - .32 - .3 - .45; // the total arc and its label stay inside the slot
+		dnlpairs = dnlpairs :> p;
+	);
+
+	// === Toggles, built for all names, so hidden ones still have a state ===
+	toggles = {};
+	y = top;
+	if(length(shownfields) > 0, y = y - 'pairs * rowheight - .9 * UISCALE);
+	forall('dnltogglenames, t,
+		indent = if(contains('dnlsubtoggles, t), .6, 0);
+		toggles:t = new Toggle([panelx + indent, y - .5 * UISCALE], 1, 'togglestates:t, 'dnltogglelabels:t, 14);
+		toggles:t:"locked" = contains('locktoggles, t);
+		if(contains(showntoggles, t), y = y - toggleheight);
+	);
+	toggles:"fixratio":"script" := doublenumberline update factors();
+
+	// === Step size fields, one row per pair ===
+	keyboardcoord = VRBOTTOMRIGHT + [-(4 + 5*.2) * UISCALE - margin, margin];
+	textfields = {};
+	forall(1..'pairs, i,
+		y = top - .5 * UISCALE - i * rowheight;
+		forall(["upper", "lower"], t,
+			tf = new TextInput([panelx + if(t == "upper", .8, .8 + 1.3 + .2 + .3) * UISCALE
+				+ if(t == "upper", 0, colonwidth), y], ["", if(t == "upper", "er :", "er")], "numeric");
+			tf:"width" = 1.3 * UISCALE;
+			tf:"pair" = i;
+			tf:"side" = t;
+			tf:"value" = replace(dnl format(dnlpairs_i:"step":t, if(t == "upper", 'upperdecimals, 'lowerdecimals)), ",", ".");
+			tf:"active-color" = DIVOGREEN;
+			tf:"keyboardcoord" = keyboardcoord;
+			tf:"keyboardoffset" = [0,0];
+			tf:"isclickable" = !contains('locktoggles, t + "step");
+			tf:"onupdate" := (
+				doublenumberline set step(self());
+				obj = obj -- [my("keyboard")];
+				self():"keyboard" = NADA;
+			);
+			// only one keyboard at a time
+			tf:"customclickscript" := (
+				forall(values(textfields) -- [self()], other,
+					obj = obj -- [other:"keyboard"];
+					other:"keyboard" = NADA;
+				);
+			);
+			textfields:(t + i) = tf;
+		);
+	);
+
+	// Heading and the colour of each pair in front of its row
+	dnlpanel = new VAMobject("dnlpanel");
+	dnlpanel:"coord" = [panelx, top];
+	dnlpanel:"fontsize" = fs;
+	dnlpanel:"rowheight" = rowheight;
+	dnlpanel:"show" = length(shownfields) > 0;
+	dnlpanel:"draw" := if(my("show"),
+		drawtext(my("coord") - [0, .4 * UISCALE], "Schrittgröße", size->my("fontsize"), color->grey(.2));
+		forall(1..'pairs, i,
+			fillpoly(rectangle(my("coord") + [0, .05 * UISCALE - .5 * UISCALE - i * my("rowheight")], .5 * UISCALE, .5 * UISCALE),
+				color->dnlpairs_i:"color");
+		);
+	);
+
+	doublenumberline update factors();
+	doublenumberline update ends();
+
+	// === Build ===
+	obj = obj ++ dnlpairs;
+	obj = obj :> dnlpanel;
+	forall(showntoggles, t, obj = obj :> toggles:t);
+	forall(1..'pairs, i,
+		if(contains(shownfields, "upperstep"), obj = obj :> textfields:("upper" + i));
+		if(contains(shownfields, "lowerstep"), obj = obj :> textfields:("lower" + i));
+	);
+	if('drawresetbutton, obj = obj :> resetbutton);
+);
+
+// Back to the state of the first visit: the parameters from the editor
+// (or the URL) and references to earlier slides, without anything the
+// learner did or submitted.
+doublenumberline reset() := (
+	animations = []; // they belong to the objects about to be replaced
+	oldaction = NADA; // a sticky drag of an old object
+	hot = NADA;
+	obj = [];
+
+	doublenumberline configure(initial params());
+	doublenumberline build();
+
+	divomath push results(); // the reset state counts right away
+);
+
+doublenumberline build();
+); // End VAM if

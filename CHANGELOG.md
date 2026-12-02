@@ -3,6 +3,21 @@
 Version scheme since v5: `<major>b<build>`. The build number keeps counting
 across major versions and is also stamped into the header of every built file.
 
+## v7b463
+
+- VAM:
+  - **doublenumberline** rebuilt on the v7 framework, replacing the unfinished
+    port `[_VAM] doublenumberline`. First mode `increase` (Hochrechnen): one to
+    three double number lines on a common scale, each with a draggable bar; the
+    step sizes per pair in a panel on the right; toggles for value pairs, arcs
+    (growing with the bar), arc labels, total arc and its label; "pro fixieren"
+    keeps the ratio of the step sizes and can be locked; hidden number lines,
+    decimals, state, results (`ratiook`, `ratiosok`, `targetsreached`,
+    `stepsshown`) and a reset button. Values turn or are thinned out where they
+    don't fit.
+- GENERAL:
+  - Docs: doublenumberline.
+
 ## v7b457
 
 - FRAMEWORK:
