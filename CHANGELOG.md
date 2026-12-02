@@ -3,6 +3,17 @@
 Version scheme since v5: `<major>b<build>`. The build number keeps counting
 across major versions and is also stamped into the header of every built file.
 
+## v7b469
+
+- VAM:
+  - doublenumberline: mode **single** (zwei einzelne Zahlenstrahle): each
+    number line has its own bar, dragged where one starts, and its own toggles
+    for values, arcs and total arc (with labels). Both lines get as many steps
+    as the upper one, so the ticks stand above each other. "Zahlenstrahle
+    verbinden" (`couple`) moves both bars together. New parameter
+    `lowervalues`, new results `lowerstepsshown` and `stepsmatch` (both bars
+    show the same number of steps).
+
 ## v7b468
 
 - VAM:
