@@ -39,6 +39,7 @@ body {
 /* Demo-Farben – Todo: Durch Bilder ersetzen*/
 .btn-vam-distributive   { background: linear-gradient(135deg, #1976d2, #64b5f6); }
 .btn-vam-divisors       { background: linear-gradient(135deg, #388e3c, #a5d6a7); }
+.btn-vam-doublenumberline { background: linear-gradient(135deg, #5e35b1, #ffb74d); }
 .btn-vam-numbercards    { background: linear-gradient(135deg, #f57c00, #ffcc80); }
 .btn-vam-percentagebar  { background: linear-gradient(135deg, #7c00f0, #b5d6f6); }
 .btn-vam-thales         { background: linear-gradient(135deg, #0085e0, #a5d6a7); }
