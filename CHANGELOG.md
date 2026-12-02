@@ -3,6 +3,19 @@
 Version scheme since v5: `<major>b<build>`. The build number keeps counting
 across major versions and is also stamped into the header of every built file.
 
+## v7b467
+
+- VAM:
+  - doublenumberline: **Werte eingeben** (`valueinput`): learners enter value
+    pairs, up to five for one double number line, three for several (chosen by
+    a colour square). Each pair is a coloured mark on both lines; where both
+    values lie at the same place, the marks meet in the middle. Their labels
+    sit in the row of the scale values: scale values that would touch them are
+    left out, labels close together move apart sideways. New parameter
+    `valuemarks`, new result `valuesok`.
+  - doublenumberline: the total arcs of the first and the last pair may use the
+    free space up to the edge.
+
 ## v7b463
 
 - VAM:

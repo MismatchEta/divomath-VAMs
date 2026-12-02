@@ -577,6 +577,7 @@ zeigen die Strahle keine Teilstriche, nur den Balken.
 | `arclabels` | Beschriftung der Doppelschritte |
 | `totalarc` | Gesamtbogen |
 | `totalarclabel` | Beschriftung des Gesamtbogens |
+| `valueinput` | Werte eingeben (siehe unten) |
 | `fixratio` | pro fixieren: Ändert sich eine Schrittgröße, ändert sich die andere im selben Verhältnis |
 
 - `showtoggles`: *\<list of strings>* — Sichtbare Schalter und Felder. „pro
@@ -586,6 +587,26 @@ zeigen die Strahle keine Teilstriche, nur den Balken.
 - `locktoggles`: *\<list of strings>* — Sichtbar, aber für Lernende nicht
   änderbar, z. B. [fixratio]. Bei `upperstep` und `lowerstep` lassen sich die
   Felder nicht mehr antippen. default []
+
+**Werte eingeben**
+
+Unter den Schaltern tragen die Lernenden Wertepaare ein, oben : unten. Bei
+mehreren doppelten Zahlenstrahlen gelten die Felder dem, dessen Farbquadrat
+neben „Werte" ausgewählt ist. Jedes Wertepaar erscheint als farbige Marke auf
+beiden Strahlen. Liegen beide Werte an derselben Stelle, treffen sich die Marken
+in der Mitte. Die eingetragenen Werte stehen in der Farbe ihrer Marke in der
+Zeile der Werte an den Teilstrichen. Werte an Teilstrichen, die sie berühren
+würden, entfallen, und dicht beieinander liegende eingetragene Werte rücken
+seitlich auseinander. Es sind immer die ausgefüllten Zeilen und eine leere zu
+sehen.
+
+- `valuemarks`: *\<list>*
+  - Wertepaare [oben, unten] je doppeltem Zahlenstrahl, z. B.
+    [[[30,10],[45,15]], [[60,20]]]. Bei einem doppelten Zahlenstrahl geht auch
+    [[30,10],[45,15]].
+  - Höchstens fünf Wertepaare bei einem doppelten Zahlenstrahl, drei bei
+    mehreren.
+  - default []
 
 **Prüfung**
 
@@ -611,11 +632,12 @@ sitzt er oben rechts, die Schalter rücken darunter.
 | `ratiosok` | Dasselbe als Liste, je doppeltem Zahlenstrahl |
 | `targetsreached` | Ob alle Balken alle `targetvalues` erreichen. Ohne `targetvalues` leer. |
 | `stepsshown` | Anzahl der ganzen Schritte bis zum Balken, je doppeltem Zahlenstrahl |
+| `valuesok` | Ob alle vollständig eingetragenen Wertepaare im Verhältnis der gegebenen Werte stehen, ohne gegebene Werte im Verhältnis der Schrittgrößen. Umgekehrt zählt hier nicht. Leer, solange keins eingetragen ist. |
 
 Außerdem werden alle Zustandsparameter zurückgemeldet, insbesondere
-`upperstep`, `lowerstep`, `values` und `state<name>`. Welche Schalter sichtbar
-oder gesperrt sind, gehört nicht zum Zustand: Eine Folie, die diese hier
-referenziert, kann andere Schalter zeigen.
+`upperstep`, `lowerstep`, `values`, `valuemarks` und `state<name>`. Welche
+Schalter sichtbar oder gesperrt sind, gehört nicht zum Zustand: Eine Folie, die
+diese hier referenziert, kann andere Schalter zeigen.
 
 ---
 

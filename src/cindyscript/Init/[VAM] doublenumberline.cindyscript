@@ -1,4 +1,4 @@
-/** v1 ******************************************************************************************
+/** v2 ******************************************************************************************
 * Double number line (doppelter Zahlenstrahl): one to three pairs of number lines with a
 * draggable bar, for proportional reasoning.
 *
@@ -9,6 +9,7 @@
 * Recent changes:
 * 2026-12-02: New on the v7 framework: mode "increase" (Hochrechnen) with 1-3 pairs, arcs that
 *             grow with the bar, "pro fixieren", hidden number lines, state, results and reset
+* 2026-12-02: "Werte eingeben": value pairs as coloured marks on the number lines, result valuesok
 ************************************************************************************************/
 
 // Doppelter Zahlenstrahl
@@ -26,7 +27,7 @@ DOCTEXT = "Doppelter Zahlenstrahl: ein bis drei Paare von Zahlenstrahlen mit ein
 // ================= //
 
 // Toggles and input fields, as named in showtoggles, locktoggles and state<name>
-'dnltogglenames = ["labels", "arcs", "arclabels", "totalarc", "totalarclabel", "fixratio"];
+'dnltogglenames = ["labels", "arcs", "arclabels", "totalarc", "totalarclabel", "valueinput", "fixratio"];
 'dnlfieldnames = ["upperstep", "lowerstep"];
 'dnltogglelabels = {
 	"labels": "Wertepaare",
@@ -34,10 +35,12 @@ DOCTEXT = "Doppelter Zahlenstrahl: ein bis drei Paare von Zahlenstrahlen mit ein
 	"arclabels": "Beschriftung",
 	"totalarc": "Gesamtbogen",
 	"totalarclabel": "Beschriftung",
+	"valueinput": "Werte eingeben",
 	"fixratio": "pro fixieren"
 };
 'dnlsubtoggles = ["arclabels", "totalarclabel"]; // drawn indented below the toggle before them
 'dnlalwaysshown = ["fixratio"]; // "pro fixieren" can be locked, but not hidden
+'dnlmarkcolors = apply([3, 5, 8, 11, 13], COLORSPLASMA16_#); // value pairs of "Werte eingeben"
 
 // A value or a list of values -> list with one entry per pair (a shorter list repeats its last entry)
 dnl per pair(value, n) := (
@@ -77,6 +80,16 @@ doublenumberline configure(params) := (
 	'targetvalues = default to(params:"targetvalues", [], true);
 	if(!islist('targetvalues), 'targetvalues = ['targetvalues]);
 
+	// --- Value pairs of "Werte eingeben": [upper, lower] per pair, five for one pair, else three ---
+	'dnlmaxmarks = if('pairs == 1, 5, 3);
+	'valuemarks = default to(params:"valuemarks", [], true);
+	if(!islist('valuemarks), 'valuemarks = []);
+	// a single pair may give its value pairs directly, without the list around them
+	if(length('valuemarks) > 0, if(islist('valuemarks_1), if(length('valuemarks_1) > 0,
+		if(!islist('valuemarks_1_1), 'valuemarks = ['valuemarks]))));
+	'valuemarks = apply(1..'pairs, if(# <= length('valuemarks), if(islist('valuemarks_#), 'valuemarks_#, []), []));
+	'valuemarks = apply('valuemarks, if(length(#) > 'dnlmaxmarks, #_(1..'dnlmaxmarks), #));
+
 	// --- Toggles and input fields ---
 	'showtoggles = to key list(default to(params:"showtoggles", ["upperstep", "lowerstep"], false));
 	'locktoggles = to key list(default to(params:"locktoggles", [], false));
@@ -110,6 +123,7 @@ divomath update results() := if(ISDIVOMATH,
 	divomath put result("ratiosok", apply(dnlpairs, #:"ratiook")); // ... per pair
 	divomath put result("targetsreached", doublenumberline targetsreached()); // the bars show all targetvalues
 	divomath put result("stepsshown", apply(dnlpairs, length(#:"reached"))); // whole steps up to the bar, per pair
+	divomath put result("valuesok", doublenumberline valuesok()); // value pairs of "Werte eingeben" in the right ratio
 
 	divomath post results()
 );
@@ -131,6 +145,7 @@ divomath set state() := (
 		"uppergiven" : 'uppergiven,
 		"lowergiven" : 'lowergiven,
 		"values" : apply(dnlpairs, #:"value"),
+		"valuemarks" : apply(dnlpairs, #:"marks"),
 		"hideupper" : 'hideupper,
 		"hidelower" : 'hidelower,
 		"targetvalues" : 'targetvalues
@@ -164,6 +179,63 @@ dnl numberword(n) := if(n == 1, "ein", numeral(n));
 
 // State of a toggle, also of a hidden one
 dnl on(name) := toggles:name:"state";
+
+// Place of a value on a number line that ends at "end", as part of the width; NADA if not on it
+dnl mark place(v, end) := if(isreal(v) & dnl positive(end),
+	if(v >= 0 & v <= end + .000001, v / end, NADA);
+,
+	NADA;
+);
+
+// A value pair [upper, lower] in the ratio of the given values, or without them of the step sizes
+dnl mark ok(p, mark) := (
+	regional(g);
+	g = NADA;
+	if(dnl positive(p:"step":"upper") & dnl positive(p:"step":"lower"), g = p:"step":"upper" / p:"step":"lower");
+	if(dnl positive(p:"given":"upper") & dnl positive(p:"given":"lower"), g = p:"given":"upper" / p:"given":"lower");
+	if(isreal(g), |mark_1 / mark_2 - g| < .000001 * g, false);
+);
+
+// Labels [x, half width, ...] in one row, moved apart sideways where they would touch: labels that
+// touch form a group, which sits centred on their places, but not beyond xmin and xmax
+dnl spread labels(labels, xmin, xmax, pad) := (
+	regional(groups, merged, lefts, widths, k, x, item, result);
+	groups = apply(sort(labels, #_1), [#]);
+	k = -1;
+	while(k != 0,
+		widths = apply(groups, g, sum(apply(g, 2 * #_2)) + pad * (length(g) - 1));
+		lefts = apply(1..length(groups), i,
+			max(xmin, min(sum(apply(groups_i, #_1)) / length(groups_i) - widths_i / 2, xmax - widths_i));
+		);
+		// the first two neighbouring groups that touch become one
+		k = 0;
+		forall(1..length(groups) - 1, i,
+			if(k == 0 & lefts_(i+1) < lefts_i + widths_i + pad, k = i);
+		);
+		if(k > 0,
+			merged = [];
+			forall(1..length(groups), i,
+				if(i == k, merged = merged :> (groups_k ++ groups_(k+1)));
+				if(i != k & i != k + 1, merged = merged :> groups_i);
+			);
+			groups = merged;
+		);
+	);
+	result = [];
+	forall(1..length(groups), i,
+		x = lefts_i;
+		forall(groups_i, lab,
+			item = lab;
+			item_1 = x + lab_2;
+			result = result :> item;
+			x = x + 2 * lab_2 + pad;
+		);
+	);
+	result; // Return
+);
+
+// Whether a label at x with half width hw would touch one of the labels [x, half width, ...]
+dnl label hit(labels, x, hw, pad) := length(select(labels, |#_1 - x| < #_2 + hw + pad)) > 0;
 
 // Tick across both number lines, or only on the one that is not hidden
 dnl draw tick(x, ylower, yupper, overshoot, col) := (
@@ -214,7 +286,8 @@ new DoubleNumberline(coord, width, index) := (
 	o:"labelcolor" = grey(.5);
 	o:"fontsize" = 14 * FONTSCALE;
 	o:"arcfontsize" = 12 * FONTSCALE;
-	o:"totalarcmax" = 100; // highest vertical radius of the total arc, set by the layout
+	o:"totalarcmaxupper" = 100; // highest vertical radius of the total arcs, set by the layout
+	o:"totalarcmaxlower" = 100;
 	o:"isclickable" = true;
 	o:"ismoveable" = true;
 
@@ -226,6 +299,7 @@ new DoubleNumberline(coord, width, index) := (
 	o:"given" = {"upper": NADA, "lower": NADA};
 	o:"end" = NADA; // value at the end of the upper number line, the same for all pairs
 	o:"factor" = NADA; // upper/lower step size while "pro fixieren" is on
+	o:"marks" = []; // value pairs [upper, lower] of "Werte eingeben"
 
 	// Whole upper steps up to the end, their ticks as part of the width, those up to the bar
 	o:"divisions" := if(dnl positive(my("step"):"upper") & dnl positive(my("end")),
@@ -235,6 +309,11 @@ new DoubleNumberline(coord, width, index) := (
 	);
 	o:"ticks" := apply(1..my("divisions"), # * my("step"):"upper" / my("end"));
 	o:"reached" := select(my("ticks"), # < my("value") + .001);
+	o:"lowerend" := if(dnl positive(my("end")) & dnl positive(my("step"):"upper") & dnl positive(my("step"):"lower"),
+		my("end") * my("step"):"lower" / my("step"):"upper";
+	,
+		NADA;
+	);
 
 	// Step sizes in the ratio of the given values, or of their inverse
 	o:"ratiook" := (
@@ -257,6 +336,7 @@ new DoubleNumberline(coord, width, index) := (
 		m = {};
 		m:"labelheight" = text box size("0", my("fontsize"), NADA):"h";
 		m:"archeight" = text box size("0", my("arcfontsize"), NADA):"h";
+		m:"digitwidth" = text box size("0", my("fontsize"), NADA):"w";
 		d = if(length(my("ticks")) > 0, my("ticks")_1 * my("width"), 0); // distance of two ticks
 		m:"tickdistance" = d;
 		forall(["upper", "lower"], side,
@@ -285,7 +365,7 @@ new DoubleNumberline(coord, width, index) := (
 	o:"ishot" := inrectangle(my("hitbox"), mouse().xy);
 
 	o:"draw" := (
-		regional(x0, w, yl, yu, xa, xv, reached, tickset);
+		regional(x0, w, yl, yu, xa, xv, reached, tickset, k, mu, ml, match, col);
 		x0 = my("coord")_1;
 		w = my("width");
 		yl = my("coord")_2;
@@ -319,6 +399,23 @@ new DoubleNumberline(coord, width, index) := (
 		dnl draw tick(x0, yl, yu, .4, grey(.3));
 		if(dnl positive(my("end")), dnl draw tick(x0 + w, yl, yu, .4, grey(.3)));
 
+		// Value pairs of "Werte eingeben": coloured ticks, long ones meeting in the middle where both
+		// values of a pair lie at the same place
+		if(dnl on("valueinput"),
+			forall(1..length(my("marks")), k,
+				mu = dnl mark place(my("marks")_k_1, my("end"));
+				ml = dnl mark place(my("marks")_k_2, my("lowerend"));
+				match = if(isreal(mu) & isreal(ml), |mu - ml| < .000001, false);
+				col = 'dnlmarkcolors_k;
+				if(isreal(mu) & !'hideupper,
+					draw([x0 + mu * w, yu + .4], [x0 + mu * w, if(match, yu - my("gap")/2, yu - .4)], size->2, color->col);
+				);
+				if(isreal(ml) & !'hidelower,
+					draw([x0 + ml * w, yl - .4], [x0 + ml * w, if(match, yl + my("gap")/2, yl + .4)], size->2, color->col);
+				);
+			);
+		);
+
 		// Front of the bar
 		if(my("value") > 0, draw([xv, yl - .25], [xv, yu + .25], size->2.5, color->my("color")));
 
@@ -338,7 +435,7 @@ new DoubleNumberline(coord, width, index) := (
 	o:"drawside" := (
 		regional(s, side, base, step, decimals, x0, w, m, d, th, ah, ticks, reached, rotate,
 			pos, text, b, k, f, tprev, tk, cx, cy, firstonly, arcsdrawn, arclabelsdrawn, labelrow, top,
-			everylabel, endlabel, start, rise, info, col);
+			everylabel, endlabel, marklabels, v, place, hw, zerohit, start, rise, info, col);
 		s = 'side;
 		side = if(s > 0, "upper", "lower");
 		base = my("coord")_2 + if(s > 0, my("gap"), 0);
@@ -355,6 +452,7 @@ new DoubleNumberline(coord, width, index) := (
 		rotate = m:("rotate" + side);
 
 		labelrow = .55;
+		marklabels = []; // values of "Werte eingeben": [x, half width, text, number of the pair]
 
 		if(length(ticks) > 0 & dnl positive(step),
 
@@ -367,6 +465,21 @@ new DoubleNumberline(coord, width, index) := (
 				labelrow = if(arclabelsdrawn, .1 + b + .1 + ah + .12, max(.55, .1 + b + .15));
 			);
 
+			// Values of "Werte eingeben" go into the row of the values at the ticks. Where they would
+			// touch each other, they move apart sideways; values at the ticks they would touch are left out.
+			if(dnl on("valueinput"),
+				forall(1..length(my("marks")), k,
+					v = my("marks")_k_(if(s > 0, 1, 2));
+					place = dnl mark place(v, if(s > 0, my("end"), my("lowerend")));
+					if(isreal(place),
+						text = dnl format(v, decimals);
+						// width estimated, measuring costs too much here
+						marklabels = marklabels :> [x0 + place * w, length(text) * m:"digitwidth" / 2, text, k];
+					);
+				);
+				marklabels = dnl spread labels(marklabels, x0 - .3, x0 + w + .5, .1);
+			);
+
 			// Values at the ticks up to the bar; with the total arc but without arcs only first and last
 			if(dnl on("labels"),
 				forall(1..length(reached), k,
@@ -375,15 +488,22 @@ new DoubleNumberline(coord, width, index) := (
 					if(everylabel % endlabel,
 						pos = [x0 + reached_k * w, base];
 						text = dnl format(k * step, decimals);
-						if(rotate,
-							drawtext(pos + [th/2, s*labelrow], text, size->my("fontsize"), color->my("labelcolor"),
-								angle->90°, align->if(s > 0, "left", "right"));
-						,
-							drawtext(pos + [0, if(s > 0, labelrow, -labelrow - th)], text, size->my("fontsize"),
-								color->my("labelcolor"), align->"center");
+						hw = if(rotate, th / 2, length(text) * m:"digitwidth" / 2);
+						if(!dnl label hit(marklabels, pos_1, hw, .1),
+							if(rotate,
+								drawtext(pos + [th/2, s*labelrow], text, size->my("fontsize"), color->my("labelcolor"),
+									angle->90°, align->if(s > 0, "left", "right"));
+							,
+								drawtext(pos + [0, if(s > 0, labelrow, -labelrow - th)], text, size->my("fontsize"),
+									color->my("labelcolor"), align->"center");
+							);
 						);
 					);
 				);
+			);
+			forall(marklabels,
+				drawtext([#_1, base + if(s > 0, labelrow, -labelrow - th)], #_3, size->my("fontsize"),
+					color->'dnlmarkcolors_(#_4), align->"center");
 			);
 
 			// Small arcs, the one of the step the bar is in grows with the bar. With the total arc and
@@ -420,8 +540,9 @@ new DoubleNumberline(coord, width, index) := (
 					if(arcsdrawn, top = max(top, .1 + b));
 					if(arclabelsdrawn, top = max(top, .1 + b + .1 + ah));
 					if(dnl on("labels"), top = max(top, labelrow + if(rotate, m:("labelwidth" + side), th)));
+					if(length(marklabels) > 0, top = max(top, labelrow + th));
 					rise = top + .05 - .1;
-					rise = min(rise, .6 * my("totalarcmax")); // several pairs: stay inside the own space
+					rise = min(rise, .6 * my("totalarcmax" + side)); // stay inside the own space
 					col = my("arccolor") + [100,0,0]/255;
 					info = dnl total arc(start, x0 + reached_(length(reached)) * w, base + s*.1, rise, s, col);
 					if(dnl on("totalarclabel"),
@@ -433,9 +554,13 @@ new DoubleNumberline(coord, width, index) := (
 			);
 		);
 
-		// "0" at the start, in the row of the values
-		drawtext([x0, base + if(s > 0, labelrow, -labelrow - th)], "0", size->my("fontsize"),
-			color->my("labelcolor"), align->"center");
+		// "0" at the start, in the row of the values, unless a value of "Werte eingeben" is there
+		zerohit = false;
+		if(length(marklabels) > 0, zerohit = dnl label hit(marklabels, x0, m:"digitwidth" / 2, .1));
+		if(!zerohit,
+			drawtext([x0, base + if(s > 0, labelrow, -labelrow - th)], "0", size->my("fontsize"),
+				color->my("labelcolor"), align->"center");
+		);
 	);
 
 	// Moving the bar
@@ -515,10 +640,101 @@ doublenumberline set step(tf) := (
 
 // Results
 doublenumberline ratiook() := length(select(dnlpairs, !#:"ratiook")) == 0;
+doublenumberline valuesok() := (
+	regional(count, ok);
+	count = 0;
+	ok = true;
+	forall(dnlpairs, p,
+		forall(p:"marks", mark,
+			if(dnl positive(mark_1) & dnl positive(mark_2),
+				count = count + 1;
+				if(!dnl mark ok(p, mark), ok = false);
+			);
+		);
+	);
+	if(count == 0, NADA, ok); // nothing entered yet
+);
 doublenumberline targetsreached() := if(length('targetvalues) == 0, NADA,
 	length(select(dnlpairs, p,
 		!dnl positive(p:"end") % length(select('targetvalues, p:"value" * p:"end" < # - .000001)) > 0
 	)) == 0;
+);
+
+
+// C.4 | "Werte eingeben": value pairs of the selected pair in the panel
+
+// Rows shown for the selected pair: the filled ones and one empty more
+doublenumberline mark rows() := (
+	regional(marks, last);
+	marks = dnlpairs_('dnlselected):"marks";
+	last = 0;
+	forall(1..length(marks), r, if(isreal(marks_r_1) % isreal(marks_r_2), last = r));
+	min('dnlmaxmarks, last + 1);
+);
+
+// Fields show the value pairs of the selected pair
+doublenumberline show marks() := (
+	regional(marks);
+	marks = dnlpairs_('dnlselected):"marks";
+	forall(1..'dnlmaxmarks, r,
+		forall([["upper", 1], ["lower", 2]], sd,
+			textfields:("mark" + sd_1 + r):"value" = if(r <= length(marks),
+				replace(dnl format(marks_r_(sd_2), if(sd_1 == "upper", 'upperdecimals, 'lowerdecimals)), ",", ".");
+			,
+				"";
+			);
+		);
+	);
+);
+
+// Click on a colour square: the fields switch to that pair
+doublenumberline select pair(i) := (
+	forall(values(textfields), tf,
+		obj = obj -- [tf:"keyboard"];
+		tf:"keyboard" = NADA;
+	);
+	'dnlselected = i;
+	doublenumberline show marks();
+	doublenumberline arrange();
+);
+
+// After the input of a value field
+doublenumberline set mark(tf) := (
+	regional(p, marks, row, v);
+	p = dnlpairs_('dnlselected);
+	v = parse(replace(tf:"value" + "", ",", "."));
+	if(!isreal(v), v = NADA);
+	marks = p:"marks";
+	while(length(marks) < tf:"row", marks = marks :> [NADA, NADA]);
+	row = marks_(tf:"row");
+	row_(if(tf:"side" == "upper", 1, 2)) = v;
+	marks_(tf:"row") = row;
+	p:"marks" = marks;
+	doublenumberline arrange(); // maybe one more row
+	divomath push results();
+);
+
+// Objects on the screen, put together again whenever something is shown or hidden.
+// Open keyboards stay.
+doublenumberline arrange() := (
+	regional(keyboards);
+	keyboards = select(obj, #:"type" == "keyboard");
+	obj = [];
+	obj = obj ++ dnlpairs;
+	obj = obj :> dnlpanel;
+	forall('dnlshowntoggles, t, obj = obj :> toggles:t);
+	forall(1..'pairs, i,
+		if(contains('dnlshownfields, "upperstep"), obj = obj :> textfields:("upper" + i));
+		if(contains('dnlshownfields, "lowerstep"), obj = obj :> textfields:("lower" + i));
+	);
+	if(dnl on("valueinput"),
+		if('pairs > 1, obj = obj ++ dnlselectors);
+		forall(1..doublenumberline mark rows(), r,
+			obj = obj ++ [textfields:("markupper" + r), textfields:("marklower" + r)];
+		);
+	);
+	if('drawresetbutton, obj = obj :> resetbutton);
+	obj = obj ++ keyboards;
 );
 
 
@@ -530,7 +746,7 @@ doublenumberline targetsreached() := if(length('targetvalues) == 0, NADA,
 doublenumberline build() := (
 	regional(margin, uiscale, fs, rowheight, toggleheight, top, bottom, panelright, panelx, panelwidth,
 		shownfields, showntoggles, rowwidth, unitwidth, x0, linewidth, slot, y, i, p, tf, t, indent,
-		keyboardcoord, resetcoord, colonwidth);
+		keyboardcoord, resetcoord, colonwidth, colon, markrowwidth, sel, r);
 
 	margin = .4;
 	fs = 14 * FONTSCALE * UISCALE;
@@ -556,7 +772,10 @@ doublenumberline build() := (
 	colonwidth = text box size("er :", fs, NADA):"w";
 	rowwidth = if(length(shownfields) > 0, (.8 + 1.3 + .2 + colonwidth + .3 + 1.3 + .2) * UISCALE
 		+ text box size("er", fs, NADA):"w", 0);
-	panelwidth = max([rowwidth, text box size("Schrittgröße", fs, NADA):"w"] ++ apply(showntoggles,
+	colon = text box size(":", fs, NADA):"w";
+	markrowwidth = (.8 + 1.3 + .2 + .3 + 1.3) * UISCALE + colon;
+	panelwidth = max([rowwidth, markrowwidth, text box size("Schrittgröße", fs, NADA):"w",
+		text box size("Werte", fs, NADA):"w" + .4 + 'pairs * .7 * UISCALE] ++ apply(showntoggles,
 		if(contains('dnlsubtoggles, #), .6, 0) + (1 + .2) * UISCALE + text box size('dnltogglelabels:#, fs, NADA):"w"));
 	panelx = panelright - panelwidth;
 
@@ -573,7 +792,11 @@ doublenumberline build() := (
 		p:"step" = {"upper": 'upperstep_i, "lower": 'lowerstep_i};
 		p:"given" = {"upper": 'uppergiven_i, "lower": 'lowergiven_i};
 		p:"value" = if(isreal('values_i), min(1, max(0, 'values_i)), 0);
-		p:"totalarcmax" = slot/2 - .32 - .3 - .45; // the total arc and its label stay inside the slot
+		p:"marks" = 'valuemarks_i;
+		// the total arcs and their labels stay inside the own slot, the first and the last pair may
+		// use the space up to the edge
+		p:"totalarcmaxupper" = (VRTOPRIGHT_2 - margin - (i - 1) * slot) - (p:"coord"_2 + p:"gap") - .65;
+		p:"totalarcmaxlower" = p:"coord"_2 - if(i == 'pairs, VRBOTTOMRIGHT_2 + margin, VRTOPRIGHT_2 - margin - i * slot) - .65;
 		dnlpairs = dnlpairs :> p;
 	);
 
@@ -588,6 +811,8 @@ doublenumberline build() := (
 		if(contains(showntoggles, t), y = y - toggleheight);
 	);
 	toggles:"fixratio":"script" := doublenumberline update factors();
+	toggles:"valueinput":"script" := doublenumberline arrange();
+	'dnlmarkstop = y - .2 * UISCALE; // the value pairs follow the toggles
 
 	// === Step size fields, one row per pair ===
 	keyboardcoord = VRBOTTOMRIGHT + [-(4 + 5*.2) * UISCALE - margin, margin];
@@ -621,17 +846,75 @@ doublenumberline build() := (
 		);
 	);
 
+	// === Value pair fields of "Werte eingeben", for the selected pair ===
+	'dnlselected = 1;
+	forall(1..'dnlmaxmarks, r,
+		y = 'dnlmarkstop - .5 * UISCALE - r * rowheight;
+		forall(["upper", "lower"], t,
+			tf = new TextInput([panelx + if(t == "upper", .8, .8 + 1.3 + .2 + .3) * UISCALE
+				+ if(t == "upper", 0, colon), y], if(t == "upper", ["", ":"], ""), "numeric");
+			tf:"width" = 1.3 * UISCALE;
+			tf:"row" = r;
+			tf:"side" = t;
+			tf:"active-color" = DIVOGREEN;
+			tf:"keyboardcoord" = keyboardcoord;
+			tf:"keyboardoffset" = [0,0];
+			tf:"onupdate" := (
+				doublenumberline set mark(self());
+				obj = obj -- [my("keyboard")];
+				self():"keyboard" = NADA;
+			);
+			// only one keyboard at a time
+			tf:"customclickscript" := (
+				forall(values(textfields) -- [self()], other,
+					obj = obj -- [other:"keyboard"];
+					other:"keyboard" = NADA;
+				);
+			);
+			textfields:("mark" + t + r) = tf;
+		);
+	);
+
+	// Colour squares to choose the pair, after the heading "Werte"
+	dnlselectors = [];
+	forall(1..'pairs, i,
+		sel = new VAMobject("dnlselector");
+		sel:"coord" = [panelx + text box size("Werte", fs, NADA):"w" + .4 + (i - 1) * .7 * UISCALE,
+			'dnlmarkstop - .45 * UISCALE];
+		sel:"size" = .5 * UISCALE;
+		sel:"index" = i;
+		sel:"isclickable" = true;
+		sel:"hitbox" := rectangle(my("coord"), my("size"), my("size"));
+		sel:"ishot" := inrectangle(my("hitbox"), mouse().xy);
+		sel:"draw" := (
+			fillpoly(my("hitbox"), color->dnlpairs_(my("index")):"color");
+			if('dnlselected == my("index"), drawpoly(my("hitbox"), color->[0,0,0], size->2));
+		);
+		sel:"click" := doublenumberline select pair(my("index"));
+		dnlselectors = dnlselectors :> sel;
+	);
+
 	// Heading and the colour of each pair in front of its row
 	dnlpanel = new VAMobject("dnlpanel");
 	dnlpanel:"coord" = [panelx, top];
 	dnlpanel:"fontsize" = fs;
 	dnlpanel:"rowheight" = rowheight;
 	dnlpanel:"show" = length(shownfields) > 0;
-	dnlpanel:"draw" := if(my("show"),
-		drawtext(my("coord") - [0, .4 * UISCALE], "Schrittgröße", size->my("fontsize"), color->grey(.2));
-		forall(1..'pairs, i,
-			fillpoly(rectangle(my("coord") + [0, .05 * UISCALE - .5 * UISCALE - i * my("rowheight")], .5 * UISCALE, .5 * UISCALE),
-				color->dnlpairs_i:"color");
+	dnlpanel:"draw" := (
+		if(my("show"),
+			drawtext(my("coord") - [0, .4 * UISCALE], "Schrittgröße", size->my("fontsize"), color->grey(.2));
+			forall(1..'pairs, i,
+				fillpoly(rectangle(my("coord") + [0, .05 * UISCALE - .5 * UISCALE - i * my("rowheight")], .5 * UISCALE, .5 * UISCALE),
+					color->dnlpairs_i:"color");
+			);
+		);
+		// "Werte eingeben": heading, a dot in the colour of the marks in front of each row
+		if(dnl on("valueinput"),
+			drawtext([my("coord")_1, 'dnlmarkstop - .4 * UISCALE], "Werte", size->my("fontsize"), color->grey(.2));
+			forall(1..doublenumberline mark rows(), r,
+				fillcircle([my("coord")_1 + .25 * UISCALE, 'dnlmarkstop - .5 * UISCALE - r * my("rowheight") + .3 * UISCALE],
+					.18 * UISCALE, color->'dnlmarkcolors_r);
+			);
 		);
 	);
 
@@ -639,14 +922,10 @@ doublenumberline build() := (
 	doublenumberline update ends();
 
 	// === Build ===
-	obj = obj ++ dnlpairs;
-	obj = obj :> dnlpanel;
-	forall(showntoggles, t, obj = obj :> toggles:t);
-	forall(1..'pairs, i,
-		if(contains(shownfields, "upperstep"), obj = obj :> textfields:("upper" + i));
-		if(contains(shownfields, "lowerstep"), obj = obj :> textfields:("lower" + i));
-	);
-	if('drawresetbutton, obj = obj :> resetbutton);
+	'dnlshowntoggles = showntoggles;
+	'dnlshownfields = shownfields;
+	doublenumberline show marks();
+	doublenumberline arrange();
 );
 
 // Back to the state of the first visit: the parameters from the editor
