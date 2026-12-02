@@ -13,6 +13,13 @@ across major versions and is also stamped into the header of every built file.
     verbinden" (`couple`) moves both bars together. New parameter
     `lowervalues`, new results `lowerstepsshown` and `stepsmatch` (both bars
     show the same number of steps).
+- GENERAL:
+  - Link generator (`usage examples/web/index.html`): form for
+    **doublenumberline**. Fields that apply to some modes only sit in blocks
+    with `data-modes`; the mode select hides the other blocks and leaves them
+    out of the link, labels follow the mode (`data-label-<mode>`). Each mode
+    keeps its own toggle choices.
+  - README: doublenumberline in the list of widgets, still being tested.
 
 ## v7b468
 

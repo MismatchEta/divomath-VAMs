@@ -643,15 +643,15 @@ Einschalten springt der untere Balken zum oberen.
 
 **Werte eingeben**
 
-Unter den Schaltern tragen die Lernenden Wertepaare ein, oben : unten. Bei
-mehreren doppelten Zahlenstrahlen gelten die Felder dem, dessen Farbquadrat
-neben „Werte" ausgewählt ist. Jedes Wertepaar erscheint als farbige Marke auf
-beiden Strahlen. Liegen beide Werte an derselben Stelle, treffen sich die Marken
-in der Mitte. Die eingetragenen Werte stehen in der Farbe ihrer Marke in der
-Zeile der Werte an den Teilstrichen. Werte an Teilstrichen, die sie berühren
-würden, entfallen, und dicht beieinander liegende eingetragene Werte rücken
-seitlich auseinander. Es sind immer die ausgefüllten Zeilen und eine leere zu
-sehen.
+Beim Hoch- und Runterrechnen tragen die Lernenden unter den Schaltern Wertepaare
+ein, oben : unten. Bei mehreren doppelten Zahlenstrahlen gelten die Felder dem,
+dessen Farbquadrat neben „Werte" ausgewählt ist. Jedes Wertepaar erscheint als
+farbige Marke auf beiden Strahlen. Liegen beide Werte an derselben Stelle,
+treffen sich die Marken in der Mitte. Die eingetragenen Werte stehen in der
+Farbe ihrer Marke in der Zeile der Werte an den Teilstrichen. Werte an
+Teilstrichen, die sie berühren würden, entfallen, und dicht beieinander liegende
+eingetragene Werte rücken seitlich auseinander. Es sind immer die ausgefüllten
+Zeilen und eine leere zu sehen.
 
 - `valuemarks`: *\<list>*
   - Wertepaare [oben, unten] je doppeltem Zahlenstrahl, z. B.
@@ -697,12 +697,11 @@ Bei `single` gilt `stepsshown` für den oberen Balken. Dazu kommen:
 | `lowerstepsshown` | Anzahl der ganzen Schritte bis zum unteren Balken |
 | `stepsmatch` | Ob beide Balken gleich viele ganze Schritte zeigen, mindestens einen |
 
-Außerdem werden alle Zustandsparameter zurückgemeldet, insbesondere
-`upperstep`, `lowerstep`, `values`, `valuemarks` und `state<name>`, beim
-Runterrechnen auch `uppergiven`, `lowergiven` und `stepcount`, bei `single`
-auch `lowervalues`. Welche Schalter
-sichtbar oder gesperrt sind, gehört nicht zum Zustand: Eine Folie, die diese
-hier referenziert, kann andere Schalter zeigen.
+Außerdem werden alle Zustandsparameter zurückgemeldet, insbesondere `upperstep`,
+`lowerstep`, `values`, `valuemarks` und `state<name>`, beim Runterrechnen auch
+`uppergiven`, `lowergiven` und `stepcount`, bei `single` auch `lowervalues`.
+Welche Schalter sichtbar oder gesperrt sind, gehört nicht zum Zustand: Eine
+Folie, die diese hier referenziert, kann andere Schalter zeigen.
 
 ---
 
