@@ -3,6 +3,21 @@
 Version scheme since v5: `<major>b<build>`. The build number keeps counting
 across major versions and is also stamped into the header of every built file.
 
+## v7b468
+
+- VAM:
+  - doublenumberline: mode **decrease** (Runterrechnen). The target values
+    (`uppergiven`, `lowergiven`, in the fields "Zielwert") are split into steps,
+    either by their number ("Anzahl Schritte", `stepcount`, 1 to 100, with
+    minus and plus) or by their size ("Größe der Schritte", `upperstep`,
+    `lowerstep`: one size gives the other, two that don't fit turn red). The
+    two toggles exclude each other, their fields appear right below them. Ticks
+    up to the bar always show, the target values always stand at their tick.
+    Several pairs share the scale of the highest target value, each bar stops
+    at its own.
+  - doublenumberline: the panel places its rows at every change
+    (`doublenumberline layout()`); mode increase looks the same as before.
+
 ## v7b467
 
 - VAM:

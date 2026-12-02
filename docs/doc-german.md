@@ -524,17 +524,19 @@ der Plättchen) und `divisor` (eingestellte Gruppengröße).
 ### Doppelter Zahlenstrahl (vam: doublenumberline)
 
 Ein bis drei doppelte Zahlenstrahle untereinander: jeweils ein oberer und ein
-unterer Zahlenstrahl mit einem gemeinsamen Balken. Rechts stehen die
-Schrittgrößen und die Schalter. Gedacht für proportionale Zusammenhänge.
+unterer Zahlenstrahl mit einem gemeinsamen Balken. Rechts stehen die Felder und
+die Schalter. Beim Hochrechnen geben die Lernenden Schrittgrößen ein, beim
+Runterrechnen teilen sie Zielwerte in gleich große Schritte. Gedacht für
+proportionale Zusammenhänge.
 
-> Bisher gibt es nur den Modus `increase` (Hochrechnen). `decrease`
-> (Runterrechnen) und `single` (zwei einzelne Zahlenstrahle) folgen.
+> Der Modus `single` (zwei einzelne Zahlenstrahle) folgt.
 
 #### Parameter
 
 **Modus und doppelte Zahlenstrahle**
 
-- `mode`: *\<string>* — `increase` (Hochrechnen). default increase
+- `mode`: *\<string>* — `increase` (Hochrechnen) oder `decrease`
+  (Runterrechnen). default increase
 - `pairs`: *\<int>* — Anzahl der doppelten Zahlenstrahle, 1 bis 3. Alle haben
   denselben Maßstab. default 1
 - `colors`: *\<list>* — Farbe des Balkens je doppeltem Zahlenstrahl (siehe
@@ -547,18 +549,24 @@ eine Liste enthält einen Wert je doppeltem Zahlenstrahl.
 
 - `upperunit`, `lowerunit`: *\<string>* — Größe am oberen bzw. unteren Strahl,
   z. B. „Zeit in min". default leer
-- `upperstep`, `lowerstep`: *\<float>* oder *\<list>* — Schrittgrößen zu Beginn.
-  default leer
+- `upperstep`, `lowerstep`: *\<float>* oder *\<list>* — Schrittgrößen zu Beginn,
+  beim Runterrechnen die bei „Größe der Schritte". default leer
 - `uppergiven`, `lowergiven`: *\<float>* oder *\<list>*
-  - „Gegeben", wird nie angezeigt. Der obere Wert legt die Länge der Strahle
-    fest: zwei Schritte über ihn hinaus, bei mehreren doppelten Zahlenstrahlen
-    für den, der am meisten braucht. Beide zusammen geben das richtige
-    Verhältnis der Schrittgrößen vor (siehe `ratiook`).
-  - default leer, dann zehn Schritte
+  - Hochrechnen: „Gegeben", wird nie angezeigt. Der obere Wert legt die Länge
+    der Strahle fest: zwei Schritte über ihn hinaus, bei mehreren doppelten
+    Zahlenstrahlen für den, der am meisten braucht. Beide zusammen geben das
+    richtige Verhältnis der Schrittgrößen vor (siehe `ratiook`).
+  - Runterrechnen: die Zielwerte. Bis zu ihnen reichen die Schritte, sie stehen
+    immer am Strahl, und die Lernenden können sie in den Feldern „Zielwert"
+    ändern. Der größte obere Zielwert legt die Länge der Strahle fest.
+  - default leer, beim Hochrechnen dann zehn Schritte
+- `stepcount`: *\<int>* oder *\<list>* — Nur beim Runterrechnen: Anzahl der
+  Schritte zu Beginn, eine ganze Zahl von 1 bis 100. default leer
 - `upperdecimals`, `lowerdecimals`: *\<int>* — Nachkommastellen der Werte, 0 bis
   4. default 2
 - `values`: *\<float>* oder *\<list>* — Stand des Balkens von 0 (Anfang) bis 1
-  (Ende). default 0
+  (Ende). Beim Runterrechnen reicht der Balken nur bis zum Zielwert. default 0,
+  beim Runterrechnen am Zielwert
 - `hideupper`, `hidelower`: *\<bool>* — Strahl ausblenden: Strahl und Balken
   bleiben, Werte und Bögen verschwinden. default false
 - `arcmaxrise`: *\<float>* — Größte Höhe eines kleinen Bogens. default .8
@@ -566,27 +574,52 @@ eine Liste enthält einen Wert je doppeltem Zahlenstrahl.
 **Schalter und Eingabefelder**
 
 Rechts steht für jeden doppelten Zahlenstrahl eine Zeile mit den Schrittgrößen
-(„15 er : 5 er"), darunter die Schalter. Ohne Wertepaare und Doppelschritte
-zeigen die Strahle keine Teilstriche, nur den Balken.
+(„15 er : 5 er"), beim Runterrechnen mit den Zielwerten („8 : 6"), darunter die
+Schalter. Beim Hochrechnen zeigen die Strahle ohne Wertepaare und
+Doppelschritte keine Teilstriche, nur den Balken.
 
-| Name | Anzeige |
-|---|---|
-| `upperstep`, `lowerstep` | Eingabefelder der Schrittgrößen |
-| `labels` | Wertepaare |
-| `arcs` | Doppelschritte |
-| `arclabels` | Beschriftung der Doppelschritte |
-| `totalarc` | Gesamtbogen |
-| `totalarclabel` | Beschriftung des Gesamtbogens |
-| `valueinput` | Werte eingeben (siehe unten) |
-| `fixratio` | pro fixieren: Ändert sich eine Schrittgröße, ändert sich die andere im selben Verhältnis |
+| Name | Anzeige | Modus |
+|---|---|---|
+| `upperstep`, `lowerstep` | Eingabefelder der Schrittgrößen | increase |
+| `uppergiven`, `lowergiven` | Eingabefelder der Zielwerte | decrease |
+| `stepcount` | Anzahl Schritte (siehe unten) | decrease |
+| `stepsize` | Größe der Schritte (siehe unten) | decrease |
+| `labels` | Wertepaare | beide |
+| `arcs` | Doppelschritte | beide |
+| `arclabels` | Beschriftung der Doppelschritte | beide |
+| `totalarc` | Gesamtbogen | increase |
+| `totalarclabel` | Beschriftung des Gesamtbogens | increase |
+| `valueinput` | Werte eingeben (siehe unten) | beide |
+| `fixratio` | pro fixieren: Ändert sich eine Schrittgröße, ändert sich die andere im selben Verhältnis | increase |
 
 - `showtoggles`: *\<list of strings>* — Sichtbare Schalter und Felder. „pro
-  fixieren" ist immer sichtbar. default [upperstep, lowerstep]
+  fixieren" ist immer sichtbar. default [upperstep, lowerstep], beim
+  Runterrechnen [uppergiven, lowergiven, stepcount]
 - `state<name>`: *\<bool>* — Anfangszustand eines Schalters, z. B.
   `statearcs: true`. default false
 - `locktoggles`: *\<list of strings>* — Sichtbar, aber für Lernende nicht
-  änderbar, z. B. [fixratio]. Bei `upperstep` und `lowerstep` lassen sich die
-  Felder nicht mehr antippen. default []
+  änderbar, z. B. [fixratio]. Felder lassen sich dann nicht mehr antippen. Bei
+  `stepcount` und `stepsize` gilt das auch für die Felder darunter, − und +
+  verschwinden. default []
+
+**Runterrechnen**
+
+„Anzahl Schritte" und „Größe der Schritte" schließen sich aus. Solange einer
+an ist, stehen darunter für jeden doppelten Zahlenstrahl seine Felder.
+Eingaben bleiben beim Umschalten erhalten.
+
+- Anzahl Schritte: Die Zielwerte werden in so viele gleich große Schritte
+  geteilt, z. B. 8 : 6 in 4 Schritte zu 2 : 1,5. Erlaubt sind ganze Zahlen von 1
+  bis 100, − und + zählen eins weiter.
+- Größe der Schritte: Eine Schrittgröße genügt, die andere folgt aus den
+  Zielwerten. Stehen beide da, müssen sie gleich viele Schritte ergeben, sonst
+  werden beide Felder rot und der Strahl zeigt keine Schritte. Geht die
+  Schrittgröße nicht auf, enden die Schritte vor dem Zielwert, z. B. 8 in
+  3er-Schritten bei 6.
+
+Die Teilstriche bis zum Balken sind immer zu sehen, die Zielwerte stehen
+immer an ihrem Teilstrich. Ändert sich ein Zielwert, springt der Balken
+dorthin.
 
 **Werte eingeben**
 
@@ -634,10 +667,14 @@ sitzt er oben rechts, die Schalter rücken darunter.
 | `stepsshown` | Anzahl der ganzen Schritte bis zum Balken, je doppeltem Zahlenstrahl |
 | `valuesok` | Ob alle vollständig eingetragenen Wertepaare im Verhältnis der gegebenen Werte stehen, ohne gegebene Werte im Verhältnis der Schrittgrößen. Umgekehrt zählt hier nicht. Leer, solange keins eingetragen ist. |
 
+Beim Runterrechnen sind die gegebenen Werte die Zielwerte. `ratiook` ist dann
+wahr, sobald jeder doppelte Zahlenstrahl in Schritte geteilt ist.
+
 Außerdem werden alle Zustandsparameter zurückgemeldet, insbesondere
-`upperstep`, `lowerstep`, `values`, `valuemarks` und `state<name>`. Welche
-Schalter sichtbar oder gesperrt sind, gehört nicht zum Zustand: Eine Folie, die
-diese hier referenziert, kann andere Schalter zeigen.
+`upperstep`, `lowerstep`, `values`, `valuemarks` und `state<name>`, beim
+Runterrechnen auch `uppergiven`, `lowergiven` und `stepcount`. Welche Schalter
+sichtbar oder gesperrt sind, gehört nicht zum Zustand: Eine Folie, die diese
+hier referenziert, kann andere Schalter zeigen.
 
 ---
 
