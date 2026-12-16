@@ -521,6 +521,190 @@ der Plättchen) und `divisor` (eingestellte Gruppengröße).
 
 ---
 
+### Doppelter Zahlenstrahl (vam: doublenumberline)
+
+Ein bis drei doppelte Zahlenstrahle untereinander: jeweils ein oberer und ein
+unterer Zahlenstrahl mit einem gemeinsamen Balken. Rechts stehen die Felder und
+die Schalter. Beim Hochrechnen geben die Lernenden Schrittgrößen ein, beim
+Runterrechnen teilen sie Zielwerte in gleich große Schritte. Als zwei einzelne
+Zahlenstrahle hat jeder Strahl seinen eigenen Balken. Gedacht für proportionale
+Zusammenhänge.
+
+#### Parameter
+
+**Modus und doppelte Zahlenstrahle**
+
+- `mode`: *\<string>* — `increase` (Hochrechnen), `decrease` (Runterrechnen)
+  oder `single` (zwei einzelne Zahlenstrahle, siehe unten). default increase
+- `pairs`: *\<int>* — Anzahl der doppelten Zahlenstrahle, 1 bis 3, bei `single`
+  immer 1. Alle haben denselben Maßstab. default 1
+- `colors`: *\<list>* — Farbe des Balkens je doppeltem Zahlenstrahl (siehe
+  [Farbangaben](#farbangaben)). default [[1,.6,0], DIVOVIOLET, DARKBLUE]
+
+**Zahlenstrahle**
+
+Wo *\<list>* steht, gilt eine einzelne Zahl für alle doppelten Zahlenstrahle,
+eine Liste enthält einen Wert je doppeltem Zahlenstrahl.
+
+- `upperunit`, `lowerunit`: *\<string>* — Größe am oberen bzw. unteren Strahl,
+  z. B. „Zeit in min". default leer
+- `upperstep`, `lowerstep`: *\<float>* oder *\<list>* — Schrittgrößen zu Beginn,
+  beim Runterrechnen die bei „Größe der Schritte". default leer
+- `uppergiven`, `lowergiven`: *\<float>* oder *\<list>*
+  - Hochrechnen: „Gegeben", wird nie angezeigt. Der obere Wert legt die Länge
+    der Strahle fest: zwei Schritte über ihn hinaus, bei mehreren doppelten
+    Zahlenstrahlen für den, der am meisten braucht. Beide zusammen geben das
+    richtige Verhältnis der Schrittgrößen vor (siehe `ratiook`).
+  - Runterrechnen: die Zielwerte. Bis zu ihnen reichen die Schritte, sie stehen
+    immer am Strahl, und die Lernenden können sie in den Feldern „Zielwert"
+    ändern. Der größte obere Zielwert legt die Länge der Strahle fest.
+  - Einzelne Zahlenstrahle: wie beim Hochrechnen. Beide Strahle bekommen so
+    viele Schritte wie der obere, ohne obere Schrittgröße wie der untere.
+  - default leer, beim Hochrechnen dann zehn Schritte
+- `stepcount`: *\<int>* oder *\<list>* — Nur beim Runterrechnen: Anzahl der
+  Schritte zu Beginn, eine ganze Zahl von 1 bis 100. default leer
+- `upperdecimals`, `lowerdecimals`: *\<int>* — Nachkommastellen der Werte, 0 bis
+  4. default 2
+- `values`: *\<float>* oder *\<list>* — Stand des Balkens von 0 (Anfang) bis 1
+  (Ende), bei `single` des oberen. Beim Runterrechnen reicht der Balken nur bis
+  zum Zielwert. default 0, beim Runterrechnen am Zielwert
+- `lowervalues`: *\<float>* — Nur bei `single`: Stand des unteren Balkens.
+  default 0
+- `hideupper`, `hidelower`: *\<bool>* — Strahl ausblenden: Strahl und Balken
+  bleiben, Werte und Bögen verschwinden. default false
+- `arcmaxrise`: *\<float>* — Größte Höhe eines kleinen Bogens. default .8
+
+**Schalter und Eingabefelder**
+
+Rechts steht für jeden doppelten Zahlenstrahl eine Zeile mit den Schrittgrößen
+(„15 er : 5 er"), beim Runterrechnen mit den Zielwerten („8 : 6"), bei `single`
+je Strahl eine („oben 15 er"), darunter die Schalter. Beim Hochrechnen zeigen
+die Strahle ohne Wertepaare und Doppelschritte keine Teilstriche, nur den
+Balken.
+
+| Name | Anzeige | Modus |
+|---|---|---|
+| `upperstep`, `lowerstep` | Eingabefelder der Schrittgrößen | increase, single |
+| `uppergiven`, `lowergiven` | Eingabefelder der Zielwerte | decrease |
+| `stepcount` | Anzahl Schritte (siehe unten) | decrease |
+| `stepsize` | Größe der Schritte (siehe unten) | decrease |
+| `labels` | Wertepaare | increase, decrease |
+| `arcs` | Doppelschritte | increase, decrease |
+| `arclabels` | Beschriftung der Doppelschritte | increase, decrease |
+| `totalarc` | Gesamtbogen | increase |
+| `totalarclabel` | Beschriftung des Gesamtbogens | increase |
+| `valueinput` | Werte eingeben (siehe unten) | increase, decrease |
+| `fixratio` | pro fixieren: Ändert sich eine Schrittgröße, ändert sich die andere im selben Verhältnis | increase |
+| `upperlabels`, `lowerlabels` | Werte oben, Werte unten | single |
+| `upperarcs`, `lowerarcs` | Bögen oben, Bögen unten, mit Beschriftung | single |
+| `uppertotalarc`, `lowertotalarc` | Gesamtbogen oben, Gesamtbogen unten, mit Beschriftung | single |
+| `couple` | Zahlenstrahle verbinden (siehe unten) | single |
+
+- `showtoggles`: *\<list of strings>* — Sichtbare Schalter und Felder. „pro
+  fixieren" ist immer sichtbar. default [upperstep, lowerstep], beim
+  Runterrechnen [uppergiven, lowergiven, stepcount], bei `single`
+  [upperstep, lowerstep, couple]
+- `state<name>`: *\<bool>* — Anfangszustand eines Schalters, z. B.
+  `statearcs: true`. default false
+- `locktoggles`: *\<list of strings>* — Sichtbar, aber für Lernende nicht
+  änderbar, z. B. [fixratio]. Felder lassen sich dann nicht mehr antippen. Bei
+  `stepcount` und `stepsize` gilt das auch für die Felder darunter, − und +
+  verschwinden. default []
+
+**Runterrechnen**
+
+„Anzahl Schritte" und „Größe der Schritte" schließen sich aus. Solange einer
+an ist, stehen darunter für jeden doppelten Zahlenstrahl seine Felder.
+Eingaben bleiben beim Umschalten erhalten.
+
+- Anzahl Schritte: Die Zielwerte werden in so viele gleich große Schritte
+  geteilt, z. B. 8 : 6 in 4 Schritte zu 2 : 1,5. Erlaubt sind ganze Zahlen von 1
+  bis 100, − und + zählen eins weiter.
+- Größe der Schritte: Eine Schrittgröße genügt, die andere folgt aus den
+  Zielwerten. Stehen beide da, müssen sie gleich viele Schritte ergeben, sonst
+  werden beide Felder rot und der Strahl zeigt keine Schritte. Geht die
+  Schrittgröße nicht auf, enden die Schritte vor dem Zielwert, z. B. 8 in
+  3er-Schritten bei 6.
+
+Die Teilstriche bis zum Balken sind immer zu sehen, die Zielwerte stehen
+immer an ihrem Teilstrich. Ändert sich ein Zielwert, springt der Balken
+dorthin.
+
+**Einzelne Zahlenstrahle**
+
+Bei `mode: single` hat jeder Strahl seinen eigenen Balken, Werte und Bögen
+werden je Strahl ein- und ausgeschaltet. Beide Strahle haben gleich viele
+Schritte, die Teilstriche stehen also übereinander. Gezogen wird der Balken des
+Strahls, auf dem man ansetzt. Die Teilstriche bis zum jeweiligen Balken sind
+immer zu sehen.
+
+Mit „Zahlenstrahle verbinden" bewegen sich beide Balken gemeinsam. Beim
+Einschalten springt der untere Balken zum oberen.
+
+**Werte eingeben**
+
+Beim Hoch- und Runterrechnen tragen die Lernenden unter den Schaltern Wertepaare
+ein, oben : unten. Bei mehreren doppelten Zahlenstrahlen gelten die Felder dem,
+dessen Farbquadrat neben „Werte" ausgewählt ist. Jedes Wertepaar erscheint als
+farbige Marke auf beiden Strahlen. Liegen beide Werte an derselben Stelle,
+treffen sich die Marken in der Mitte. Die eingetragenen Werte stehen in der
+Farbe ihrer Marke in der Zeile der Werte an den Teilstrichen. Werte an
+Teilstrichen, die sie berühren würden, entfallen, und dicht beieinander liegende
+eingetragene Werte rücken seitlich auseinander. Es sind immer die ausgefüllten
+Zeilen und eine leere zu sehen.
+
+- `valuemarks`: *\<list>*
+  - Wertepaare [oben, unten] je doppeltem Zahlenstrahl, z. B.
+    [[[30,10],[45,15]], [[60,20]]]. Bei einem doppelten Zahlenstrahl geht auch
+    [[30,10],[45,15]].
+  - Höchstens fünf Wertepaare bei einem doppelten Zahlenstrahl, drei bei
+    mehreren.
+  - default []
+
+**Prüfung**
+
+- `targetvalues`: *\<list of floats>* — Werte am oberen Strahl, die jeder Balken
+  erreichen soll, bei `single` der obere (siehe `targetsreached`). default []
+
+**Reset-Knopf**
+
+Wie beim [Rechteckfeld](#rechteckfeld-vam-distributive). Ohne feste Position
+sitzt er oben rechts, die Schalter rücken darunter.
+
+- `drawresetbutton`: *\<bool>* — default false
+- `resetbuttonsize`: *\<float>* — default 1
+- `resetbuttonx`, `resetbuttony`: *\<float>* — default NADA
+
+#### Rückgabewerte
+
+> Nur in divomath. (seit 7)
+
+| Bezeichner | Bedeutung |
+|---|---|
+| `ratiook` | Ob bei allen doppelten Zahlenstrahlen die Schrittgrößen im Verhältnis der gegebenen Werte stehen. Umgekehrt zählt auch: Ist 2 : 1 gegeben, sind 20 : 10 und 10 : 20 richtig. |
+| `ratiosok` | Dasselbe als Liste, je doppeltem Zahlenstrahl |
+| `targetsreached` | Ob alle Balken alle `targetvalues` erreichen. Ohne `targetvalues` leer. |
+| `stepsshown` | Anzahl der ganzen Schritte bis zum Balken, je doppeltem Zahlenstrahl |
+| `valuesok` | Ob alle vollständig eingetragenen Wertepaare im Verhältnis der gegebenen Werte stehen, ohne gegebene Werte im Verhältnis der Schrittgrößen. Umgekehrt zählt hier nicht. Leer, solange keins eingetragen ist. |
+
+Beim Runterrechnen sind die gegebenen Werte die Zielwerte. `ratiook` ist dann
+wahr, sobald jeder doppelte Zahlenstrahl in Schritte geteilt ist.
+
+Bei `single` gilt `stepsshown` für den oberen Balken. Dazu kommen:
+
+| Bezeichner | Bedeutung |
+|---|---|
+| `lowerstepsshown` | Anzahl der ganzen Schritte bis zum unteren Balken |
+| `stepsmatch` | Ob beide Balken gleich viele ganze Schritte zeigen, mindestens einen |
+
+Außerdem werden alle Zustandsparameter zurückgemeldet, insbesondere `upperstep`,
+`lowerstep`, `values`, `valuemarks` und `state<name>`, beim Runterrechnen auch
+`uppergiven`, `lowergiven` und `stepcount`, bei `single` auch `lowervalues`.
+Welche Schalter sichtbar oder gesperrt sind, gehört nicht zum Zustand: Eine
+Folie, die diese hier referenziert, kann andere Schalter zeigen.
+
+---
+
 ### Zahlenkarten (vam: numbercards)
 
 Stellenwertkarten, die sich auf- und zuklappen lassen. Zugeklappt zeigen sie

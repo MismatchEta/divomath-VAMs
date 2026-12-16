@@ -9,6 +9,7 @@
     .advanced > summary { cursor: pointer; padding: .4em 0; }
     .advanced[open] > summary { margin-bottom: .6em; }
     .field-block { display: block; }
+    [hidden] { display: none !important; } /* sonst schlaegt .field-block das hidden-Attribut */
     .checkgrid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
@@ -53,6 +54,13 @@
             data-first-value="divisors"
             data-config-template="tmpl-divisors">
       <span>Teilbarkeit</span>
+    </button>
+
+    <button class="image-button btn-vam-doublenumberline"
+            data-first-key="vam"
+            data-first-value="doublenumberline"
+            data-config-template="tmpl-doublenumberline">
+      <span>Doppelter Zahlenstrahl</span>
     </button>
 
     <button class="image-button btn-vam-numbercards"
@@ -461,6 +469,258 @@
           <option value="false">Nein</option>
           <option value="true">Ja</option>
         </select>
+      </div>
+    </details>
+
+    <button type="submit">VAM erzeugen</button>
+  </template>
+
+  <template id="tmpl-doublenumberline">
+    <h3>Grundsätzliche Einstellungen</h3>
+    <div class="field">
+      <label for="doublenumberline-mode">Modus: </label>
+      <select id="doublenumberline-mode" name="mode" data-mode-select="true">
+        <option value="increase">Hochrechnen</option>
+        <option value="decrease">Runterrechnen</option>
+        <option value="single">Zwei einzelne Zahlenstrahle</option>
+      </select>
+    </div>
+    <div class="field" data-modes="increase decrease">
+      <label for="doublenumberline-pairs">Anzahl der doppelten Zahlenstrahle (1 bis 3): </label>
+      <input type="number" min="1" max="3" id="doublenumberline-pairs" name="pairs" placeholder="1">
+    </div>
+    <div class="field">
+      <label for="doublenumberline-upperunit">Größe am oberen Zahlenstrahl: </label>
+      <input type="text" id="doublenumberline-upperunit" name="upperunit" placeholder="z. B. Zeit in min">
+    </div>
+    <div class="field">
+      <label for="doublenumberline-lowerunit">Größe am unteren Zahlenstrahl: </label>
+      <input type="text" id="doublenumberline-lowerunit" name="lowerunit" placeholder="z. B. Strecke in km">
+    </div>
+    <div class="field">
+      <label for="doublenumberline-uppergiven"
+             data-label-increase="Gegeben oben (für Lernende unsichtbar): "
+             data-label-decrease="Zielwert oben: "
+             data-label-single="Gegeben oben (für Lernende unsichtbar): ">Gegeben oben (für Lernende unsichtbar): </label>
+      <input type="text" id="doublenumberline-uppergiven" name="uppergiven" placeholder="z. B. 150, bei mehreren [150,90]">
+    </div>
+    <div class="field">
+      <label for="doublenumberline-lowergiven"
+             data-label-increase="Gegeben unten (für Lernende unsichtbar): "
+             data-label-decrease="Zielwert unten: "
+             data-label-single="Gegeben unten (für Lernende unsichtbar): ">Gegeben unten (für Lernende unsichtbar): </label>
+      <input type="text" id="doublenumberline-lowergiven" name="lowergiven" placeholder="z. B. 50, bei mehreren [50,30]">
+    </div>
+    <div class="field">
+      <label for="doublenumberline-upperstep"
+             data-label-increase="Schrittgröße oben zu Beginn: "
+             data-label-decrease="Schrittgröße oben zu Beginn (bei „Größe der Schritte“): "
+             data-label-single="Schrittgröße oben zu Beginn: ">Schrittgröße oben zu Beginn: </label>
+      <input type="text" id="doublenumberline-upperstep" name="upperstep" placeholder="leer">
+    </div>
+    <div class="field">
+      <label for="doublenumberline-lowerstep"
+             data-label-increase="Schrittgröße unten zu Beginn: "
+             data-label-decrease="Schrittgröße unten zu Beginn (bei „Größe der Schritte“): "
+             data-label-single="Schrittgröße unten zu Beginn: ">Schrittgröße unten zu Beginn: </label>
+      <input type="text" id="doublenumberline-lowerstep" name="lowerstep" placeholder="leer">
+    </div>
+    <div class="field" data-modes="decrease">
+      <label for="doublenumberline-stepcount">Anzahl der Schritte zu Beginn (1 bis 100): </label>
+      <input type="text" id="doublenumberline-stepcount" name="stepcount" placeholder="leer">
+    </div>
+
+    <div class="field field-block" data-modes="increase">
+      <label>Sichtbare Schalter und Felder („pro fixieren“ ist immer sichtbar): </label>
+      <div class="checkgrid">
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="upperstep" checked> Schrittgröße oben</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="lowerstep" checked> Schrittgröße unten</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="labels"> Wertepaare</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="arcs"> Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="arclabels"> Beschriftung Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="totalarc"> Gesamtbogen</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="totalarclabel"> Beschriftung Gesamtbogen</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="valueinput"> Werte eingeben</label>
+      </div>
+    </div>
+    <div class="field field-block" data-modes="decrease">
+      <label>Sichtbare Schalter und Felder: </label>
+      <div class="checkgrid">
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="uppergiven" checked> Zielwert oben</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="lowergiven" checked> Zielwert unten</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="stepcount" checked> Anzahl Schritte</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="stepsize"> Größe der Schritte</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="labels"> Wertepaare</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="arcs"> Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="arclabels"> Beschriftung Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="valueinput"> Werte eingeben</label>
+      </div>
+    </div>
+    <div class="field field-block" data-modes="single">
+      <label>Sichtbare Schalter und Felder: </label>
+      <div class="checkgrid">
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="upperstep" checked> Schrittgröße oben</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="lowerstep" checked> Schrittgröße unten</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="upperlabels"> Werte oben</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="upperarcs"> Bögen oben</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="uppertotalarc"> Gesamtbogen oben</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="lowerlabels"> Werte unten</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="lowerarcs"> Bögen unten</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="lowertotalarc"> Gesamtbogen unten</label>
+        <label class="checkitem"><input type="checkbox" name="showtoggles" data-list="true" value="couple" checked> Zahlenstrahle verbinden</label>
+      </div>
+    </div>
+
+    <div class="field field-block" data-modes="increase">
+      <label>Zu Beginn eingeschaltet: </label>
+      <div class="checkgrid">
+        <label class="checkitem"><input type="checkbox" name="statelabels" value="true"> Wertepaare</label>
+        <label class="checkitem"><input type="checkbox" name="statearcs" value="true"> Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="statearclabels" value="true"> Beschriftung Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="statetotalarc" value="true"> Gesamtbogen</label>
+        <label class="checkitem"><input type="checkbox" name="statetotalarclabel" value="true"> Beschriftung Gesamtbogen</label>
+        <label class="checkitem"><input type="checkbox" name="statevalueinput" value="true"> Werte eingeben</label>
+        <label class="checkitem"><input type="checkbox" name="statefixratio" value="true"> pro fixieren</label>
+      </div>
+    </div>
+    <div class="field field-block" data-modes="decrease">
+      <label>Zu Beginn eingeschaltet: </label>
+      <div class="checkgrid">
+        <label class="checkitem"><input type="checkbox" name="statestepcount" value="true"> Anzahl Schritte</label>
+        <label class="checkitem"><input type="checkbox" name="statestepsize" value="true"> Größe der Schritte</label>
+        <label class="checkitem"><input type="checkbox" name="statelabels" value="true"> Wertepaare</label>
+        <label class="checkitem"><input type="checkbox" name="statearcs" value="true"> Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="statearclabels" value="true"> Beschriftung Doppelschritte</label>
+        <label class="checkitem"><input type="checkbox" name="statevalueinput" value="true"> Werte eingeben</label>
+      </div>
+    </div>
+    <div class="field field-block" data-modes="single">
+      <label>Zu Beginn eingeschaltet: </label>
+      <div class="checkgrid">
+        <label class="checkitem"><input type="checkbox" name="stateupperlabels" value="true"> Werte oben</label>
+        <label class="checkitem"><input type="checkbox" name="stateupperarcs" value="true"> Bögen oben</label>
+        <label class="checkitem"><input type="checkbox" name="stateuppertotalarc" value="true"> Gesamtbogen oben</label>
+        <label class="checkitem"><input type="checkbox" name="statelowerlabels" value="true"> Werte unten</label>
+        <label class="checkitem"><input type="checkbox" name="statelowerarcs" value="true"> Bögen unten</label>
+        <label class="checkitem"><input type="checkbox" name="statelowertotalarc" value="true"> Gesamtbogen unten</label>
+        <label class="checkitem"><input type="checkbox" name="statecouple" value="true"> Zahlenstrahle verbinden</label>
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary><strong>Zusätzliche erweiterte Einstellungen</strong></summary>
+
+      <div class="field field-block" data-modes="increase">
+        <label>Gesperrt (sichtbar, aber für Lernende nicht änderbar): </label>
+        <div class="checkgrid">
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="upperstep"> Schrittgröße oben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="lowerstep"> Schrittgröße unten</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="labels"> Wertepaare</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="arcs"> Doppelschritte</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="arclabels"> Beschriftung Doppelschritte</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="totalarc"> Gesamtbogen</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="totalarclabel"> Beschriftung Gesamtbogen</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="valueinput"> Werte eingeben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="fixratio"> pro fixieren</label>
+        </div>
+      </div>
+      <div class="field field-block" data-modes="decrease">
+        <label>Gesperrt (sichtbar, aber für Lernende nicht änderbar; bei „Anzahl Schritte“ und „Größe der Schritte“ auch die Felder darunter): </label>
+        <div class="checkgrid">
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="uppergiven"> Zielwert oben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="lowergiven"> Zielwert unten</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="stepcount"> Anzahl Schritte</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="stepsize"> Größe der Schritte</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="labels"> Wertepaare</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="arcs"> Doppelschritte</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="arclabels"> Beschriftung Doppelschritte</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="valueinput"> Werte eingeben</label>
+        </div>
+      </div>
+      <div class="field field-block" data-modes="single">
+        <label>Gesperrt (sichtbar, aber für Lernende nicht änderbar): </label>
+        <div class="checkgrid">
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="upperstep"> Schrittgröße oben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="lowerstep"> Schrittgröße unten</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="upperlabels"> Werte oben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="upperarcs"> Bögen oben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="uppertotalarc"> Gesamtbogen oben</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="lowerlabels"> Werte unten</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="lowerarcs"> Bögen unten</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="lowertotalarc"> Gesamtbogen unten</label>
+          <label class="checkitem"><input type="checkbox" name="locktoggles" data-list="true" value="couple"> Zahlenstrahle verbinden</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="doublenumberline-upperdecimals">Nachkommastellen oben (0 bis 4): </label>
+        <input type="number" min="0" max="4" id="doublenumberline-upperdecimals" name="upperdecimals" placeholder="2">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-lowerdecimals">Nachkommastellen unten (0 bis 4): </label>
+        <input type="number" min="0" max="4" id="doublenumberline-lowerdecimals" name="lowerdecimals" placeholder="2">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-values"
+               data-label-increase="Stand des Balkens (0 bis 1): "
+               data-label-decrease="Stand des Balkens (0 bis 1): "
+               data-label-single="Stand des oberen Balkens (0 bis 1): ">Stand des Balkens (0 bis 1): </label>
+        <input type="text" id="doublenumberline-values" name="values" placeholder="0, beim Runterrechnen am Zielwert">
+      </div>
+      <div class="field" data-modes="single">
+        <label for="doublenumberline-lowervalues">Stand des unteren Balkens (0 bis 1): </label>
+        <input type="text" id="doublenumberline-lowervalues" name="lowervalues" placeholder="0">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-hideupper">Oberen Zahlenstrahl ausblenden (Strahl und Balken bleiben): </label>
+        <select id="doublenumberline-hideupper" name="hideupper">
+          <option value="">(Voreinstellung)</option>
+          <option value="false">Nein</option>
+          <option value="true">Ja</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="doublenumberline-hidelower">Unteren Zahlenstrahl ausblenden (Strahl und Balken bleiben): </label>
+        <select id="doublenumberline-hidelower" name="hidelower">
+          <option value="">(Voreinstellung)</option>
+          <option value="false">Nein</option>
+          <option value="true">Ja</option>
+        </select>
+      </div>
+      <div class="field" data-modes="increase decrease">
+        <label for="doublenumberline-valuemarks">Wertepaare bei „Werte eingeben“ zu Beginn: </label>
+        <input type="text" id="doublenumberline-valuemarks" name="valuemarks" placeholder="z. B. [[30,10],[45,15]]">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-targetvalues">Werte am oberen Strahl, die der Balken erreichen soll (Prüfung): </label>
+        <input type="text" id="doublenumberline-targetvalues" name="targetvalues" placeholder="z. B. [60,90]">
+      </div>
+      <div class="field" data-modes="increase decrease">
+        <label for="doublenumberline-colors">Farben der Balken: </label>
+        <input type="text" id="doublenumberline-colors" name="colors" placeholder="[[1,.6,0], DIVOVIOLET, DARKBLUE]">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-arcmaxrise">Größte Höhe eines kleinen Bogens: </label>
+        <input type="text" id="doublenumberline-arcmaxrise" name="arcmaxrise" placeholder=".8">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-drawresetbutton">Reset-Button anzeigen: </label>
+        <select id="doublenumberline-drawresetbutton" name="drawresetbutton">
+          <option value="">(Voreinstellung)</option>
+          <option value="false">Nein</option>
+          <option value="true">Ja</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="doublenumberline-resetbuttonsize">Größe des Reset-Buttons: </label>
+        <input type="text" id="doublenumberline-resetbuttonsize" name="resetbuttonsize" placeholder="1">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-resetbuttonx">x-Position des Reset-Buttons: </label>
+        <input type="text" id="doublenumberline-resetbuttonx" name="resetbuttonx" placeholder="oben rechts">
+      </div>
+      <div class="field">
+        <label for="doublenumberline-resetbuttony">y-Position des Reset-Buttons: </label>
+        <input type="text" id="doublenumberline-resetbuttony" name="resetbuttony" placeholder="oben rechts">
       </div>
     </details>
 
@@ -1183,9 +1443,13 @@
     // Schluessel, unter dem ein Feld gemerkt wird. Checkboxen bekommen ihren
     // Wert mit hinein: Gruppen wie "hidetoggles" teilen sich EINEN Namen, sonst
     // ueberschreibt der letzte Eintrag der Gruppe alle anderen und beim erneuten
-    // Oeffnen stehen saemtliche Haken auf dessen Zustand.
+    // Oeffnen stehen saemtliche Haken auf dessen Zustand. Felder in einem Block
+    // fuer bestimmte Modi (data-modes, siehe applyModes) gelten nur dort, ein
+    // Haken in einem Modus setzt also nicht denselben Haken im anderen.
     function fieldKey(el) {
-      return (el.type === 'checkbox') ? el.name + '\u0000' + el.value : el.name;
+      const block = el.closest('[data-modes]');
+      const scope = block ? block.dataset.modes + '\u0000' : '';
+      return scope + ((el.type === 'checkbox') ? el.name + '\u0000' + el.value : el.name);
     }
 
     function restoreValues(form, tmplId) {
@@ -1209,6 +1473,25 @@
       savedValues[tmplId] = data;
     }
 
+    // VAMs mit Modi (z. B. doublenumberline): Ein select mit data-mode-select
+    // bestimmt den Modus. Bloecke mit data-modes="increase decrease" gelten nur
+    // in diesen Modi, sonst sind sie ausgeblendet und ihre Felder abgeschaltet,
+    // damit sie nicht im Link landen. Beschriftungen mit data-label-<modus>
+    // wechseln ihren Text.
+    function applyModes(form) {
+      const sel = form.querySelector('select[data-mode-select]');
+      if (!sel) return;
+      const mode = sel.value;
+      form.querySelectorAll('[data-modes]').forEach(block => {
+        const on = block.dataset.modes.split(' ').includes(mode);
+        block.hidden = !on;
+        block.querySelectorAll('input, select').forEach(el => { el.disabled = !on; });
+      });
+      form.querySelectorAll('[data-label-' + mode + ']').forEach(el => {
+        el.textContent = el.getAttribute('data-label-' + mode);
+      });
+    }
+
     // Bild-Buttons aktivieren
     document.querySelectorAll('.image-button').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1222,6 +1505,9 @@
         configForm.innerHTML = '';
         configForm.appendChild(tmpl.content.cloneNode(true));
         restoreValues(configForm, currentTemplateId);
+        applyModes(configForm);
+        const modeSelect = configForm.querySelector('select[data-mode-select]');
+        if (modeSelect) modeSelect.addEventListener('change', () => applyModes(configForm));
 
         backdrop.classList.add('active');
       });

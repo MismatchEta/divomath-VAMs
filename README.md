@@ -26,15 +26,15 @@ of them.
 
 - `distributive`: Rectangular array model
 - `divisors`: Division and remainders
+- `doublenumberline`: Double number line for proportional reasoning — scaling up,
+  scaling down, or two single number lines (new, still being tested)
 - `numbercards`: Place value understanding
 - `percentagebar`: Just an interactive percentagebar
 - `strapwork`: Recognizing patterns
 - `thales`: Thales' theorem and its inverse
 
-Two more are under construction but unfinished and should not be used in production:
-
-- `doublenumberline`
-- `localderivate`.
+One more is under construction but unfinished and should not be used in
+production: `localderivate`.
 
 ---
 
