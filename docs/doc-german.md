@@ -762,7 +762,15 @@ zweite fest und die dritte rechnet sich neu.
 
 **Der Streifen**
 
-- `numberofbars`: *\<int>* — Anzahl der Streifen. Mehrere teilen sich die Breite. default 1
+- `numberofbars`: *\<int>*
+  - Anzahl der Streifen. Mehrere teilen sich die Breite.
+  - *barvalue*, *basevalue*, *subdivisions* und die Zustände der Schalter, die
+    zu einem Streifen gehören (siehe `state<togglename>`), nehmen dann auch eine
+    Liste mit einem Wert je Streifen, von links nach rechts. Eine kürzere Liste
+    wiederholt ihren letzten Eintrag.
+  - **Beispiel**: *numberofbars* 2, *basevalue* [200, 80], *barvalue* [0.25, 0.5]
+  - default 1
+- `activebar`: *\<int>* — Welcher Streifen zu Beginn aktiv ist, worauf sich also Schalter und Eingabefelder beziehen. default 1
 - `barvalue`: *\<float>* — Anteil beim Start als Wert aus [0,1]. default 0
 - `basevalue`: *\<float>* — Grundwert, der dem ganzen Streifen entspricht. default 1000
 - `unit`: *\<string>* — Einheit hinter den Werten. default "MB"
@@ -814,9 +822,21 @@ zweite fest und die dritte rechnet sich neu.
     er richtet sich weiter nach *barwidth* und *barheight*.
   - Gedacht für Einbettungen, in denen der Streifen die volle Breite nutzen soll,
     das Bedienfeld darunter aber unabhängig davon lesbar bleiben muss.
-  - Bezugspunkt ist die linke untere Ecke des sichtbaren Bereichs; von dort
-    wächst das Bedienfeld nach oben und rechts.
+  - Bezugspunkt ist die linke untere Ecke des sichtbaren Bereichs (oder
+    *panelposition*); von dort wächst das Bedienfeld nach oben und rechts.
   - default 1
+- `panelposition`: *[\<float>, \<float>]*
+  - Position des Bedienfelds: linke untere Ecke des untersten Schalters der
+    ersten Spalte. Die übrigen Schalter, die Eingabefelder und die Plus- und
+    Minus-Tasten wandern mit. Ein `pos<togglename>` gilt weiter für seinen
+    Schalter.
+  - In divomath reicht der sichtbare Bereich von [0,0] unten links bis [24,18]
+    oben rechts. Unten links steht das Bedienfeld bei [0.5,0.5].
+  - default NADA (unten links)
+- `poskeyboard`: *[\<float>, \<float>]*
+  - Position der eingeblendeten Tastatur: ihre linke untere Ecke. Bei *uiscale*
+    1 ist sie etwa 5 breit und 5 hoch.
+  - default NADA (oben rechts)
 - `showbuttons`: *\<bool>*
   - Alle Schalter und Eingabefelder anzeigen. default true
 - `hidetoggles`: *\<list of strings>*
@@ -846,11 +866,22 @@ zweite fest und die dritte rechnet sich neu.
     werden. Beide sind gekoppelt: Geht der letzte Schritte-Schalter aus, gehen
     die Bögen mit; wird der Bögen-Schalter eingeschaltet, geht die
     Schrittanzeige mit an.
+  - Bei mehreren Streifen merkt sich jeder Streifen die Schalter **percentage**,
+    **part**, **basevalue**, **parts**, **percentages**, **arch**, **div** und
+    **overflow** für sich. Für sie ist auch eine Liste mit einem Wert je
+    Streifen möglich, z. B. *statepercentage* [true, false].
   - default false, nur *statearch* true
 
 #### Rückgabewerte
 
-> Bisher keine eigenen.
+> Nur in divomath. (seit 7)
+
+Eigene Bezeichner gibt es nicht. Alle Zustandsparameter werden zurückgemeldet
+und lassen sich darüber prüfen und referenzieren: `barvalue`, `basevalue`,
+`subdivisions`, `keepstable` (welches Schloss zu ist), `activebar` und
+`state<togglename>`, bei mehreren Streifen als Liste mit einem Eintrag je
+Streifen. Dieselben Werte bleiben beim Verlassen der Folie erhalten. Welche
+Schalter sichtbar sind, gehört nicht zum Zustand.
 
 ---
 

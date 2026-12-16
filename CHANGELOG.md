@@ -3,6 +3,33 @@
 Version scheme since v5: `<major>b<build>`. The build number keeps counting
 across major versions and is also stamped into the header of every built file.
 
+## v7b470
+
+- FRAMEWORK:
+  - Toggle: new hook **onclick**, runs after a click (after `script`), but not
+    when a VAM switches the toggle with `setstate`. Empty by default.
+- VAM:
+  - percentagebar: the state is saved in divomath, a learner coming back to the
+    slide finds it as it was: value, base value and steps of every bar, all
+    toggles, the lock (`keepstable`) and the active bar. The same values go to
+    divomath as results after every interaction (like numbercards, under the
+    names of the parameters), so they can be checked and referenced.
+  - percentagebar: with several bars `barvalue`, `basevalue`, `subdivisions`
+    and the states of the toggles that belong to a bar (`statepercentage`,
+    `statepart`, `statebasevalue`, `stateparts`, `statepercentages`,
+    `statearch`, `statediv`, `stateoverflow`) take a list with one value per
+    bar. New parameter `activebar`.
+  - percentagebar: new parameters **panelposition** (moves the whole panel:
+    toggles, fields, plus and minus) and **poskeyboard** (bottom left corner of
+    the keyboard). Without them everything stays where it was.
+  - Fix percentagebar: plus next to the step size capped at the base value of
+    the last bar instead of the active one. At init the locks for `keepstable`
+    "value" and "percentage" were looked up under wrong names (no visible
+    effect, the labels were right from the start).
+- GENERAL:
+  - Docs: percentagebar parameters and results.
+  - Link generator: percentagebar fields for `panelposition` and `poskeyboard`.
+
 ## v7b469
 
 - VAM:

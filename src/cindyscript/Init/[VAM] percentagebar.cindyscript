@@ -22,6 +22,9 @@
 * 2026-11-17: hidetoggles accepts toggle names with or without hyphen, like pos... and state...
 * 2026-11-17: Read hidetoggles the same way in divomath and standalone
 * 2026-11-26: Add new (separate) Toggle to control if the dividers between steps are shown
+* 2026-12-16: Save the state in divomath and report it as results
+* 2026-12-16: barvalue, basevalue, subdivisions and the states of the bar toggles take one value per bar
+* 2026-12-16: Add parameters "activebar", "panelposition" and "poskeyboard"
 ************************************************************************************************/
 
 
@@ -107,6 +110,38 @@ stateshowtfvalue				= default to(ENVIRONMENTALPARAMS:"stateshowtfvalue", false, 
 stateshowtfbase					= default to(ENVIRONMENTALPARAMS:"stateshowtfbase", false, true);
 stateoverflow						= default to(ENVIRONMENTALPARAMS:"stateoverflow", false, true);
 
+activebar							= default to(ENVIRONMENTALPARAMS:"activebar", 1, true);
+panelposition					= default to(ENVIRONMENTALPARAMS:"panelposition", NADA, true);
+poskeyboard						= default to(ENVIRONMENTALPARAMS:"poskeyboard", NADA, true);
+
+// Several bars: barvalue, basevalue, subdivisions and the states of the toggles belonging to a bar
+// can be lists with one entry per bar (see "percentagebar for bar")
+'pbbarcount = if(isreal(numberofbars), max(1, round(numberofbars)), 1);
+activebar = if(isreal(activebar), min(max(round(activebar), 1), 'pbbarcount), 1);
+
+// Toggles whose state every bar remembers for itself (see "toggleactive"), with the field of the bar
+'pbbartoggles = {
+	"percentage"	: "drawcurrentpercentage",
+	"part"				: "drawcurrentvalue",
+	"basevalue"		: "drawbasevaluelabel",
+	"parts"				: "drawvaluelabels",
+	"percentages"	: "drawpercentagelabels",
+	"arch"				: "drawarches",
+	"div"					: "drawsteps",
+	"overflow"		: "canoverflow"
+};
+// Start states of all toggles, by toggle name
+'pbtogglestates = {
+	"percentage" : statepercentage, "part" : statepart, "basevalue" : statebasevalue,
+	"parts" : stateparts, "percentages" : statepercentages, "arch" : statearch, "div" : statediv,
+	"showtf-div" : stateshowtfdiv, "showtf-divpercentage" : stateshowtfdivpercentage,
+	"showtf-divvalue" : stateshowtfdivvalue, "showtf-perc" : stateshowtfperc,
+	"showtf-value" : stateshowtfvalue, "showtf-base" : stateshowtfbase, "overflow" : stateoverflow
+};
+
+// Results go to divomath only once the bar is built: the toggle and button scripts run during the init too
+'pbready = false;
+
 if(isundefined(barposition),
 	barposition = screenbounds()_1;
 	barposition = barposition.xy;
@@ -129,6 +164,73 @@ if(!contains(["basevalue", "value", "percentage"], keepstable),
 // Helper functions //
 // ================ //
 
+// Entry for bar i of a value or a list with one value per bar (a shorter list repeats its last
+// entry). Anything but a number gives the default.
+percentagebar for bar(value, i, default) := (
+	regional(l, v);
+	l = if(islist(value), value, [value]);
+	v = if(length(l) > 0, l_(min(i, length(l))), NADA);
+	if(isreal(v), v, default);
+);
+
+// The same for the state of a toggle (divomath reports "" for false)
+percentagebar flag for bar(value, i) := (
+	regional(l);
+	l = if(islist(value), value, [value]);
+	if(length(l) > 0, tobool(l_(min(i, length(l)))), false);
+);
+
+// One value per bar --> a single value for one bar, else the list
+percentagebar per bars(l) := if(length(l) == 1, l_1, l);
+
+// A position [x,y] with two numbers
+percentagebar is point(p) := if(islist(p), if(length(p) == 2, isreal(p_1) & isreal(p_2), false), false);
+
+// Report to divomath, but not during the init (see 'pbready)
+percentagebar push results() := if('pbready, divomath push results());
+
+
+// ================= //
+// Divomath settings //
+// ================= //
+
+// Overwrite divomath set state(): what learners can change, under the names of the parameters.
+// Several bars give lists with one entry per bar.
+divomath set state() := (
+	regional(state, active);
+	active = select(1..length(bars), bars_#:"isactive");
+
+	state = {
+		"barvalue" : percentagebar per bars(apply(bars, #:"value")),
+		"basevalue" : percentagebar per bars(apply(bars, #:"basevalue")),
+		"subdivisions" : percentagebar per bars(apply(bars, #:"divisions")),
+		"keepstable" : keepstable,
+		"activebar" : if(length(active) > 0, active_1, 1)
+	};
+	// Toggle states, but not which toggles are shown: a slide referencing this one can show other
+	// toggles. Toggles belonging to a bar are stored per bar.
+	forall(keys(toggles), name,
+		state:("state" + replace(name, "-", "")) = if(contains(keys('pbbartoggles), name),
+			percentagebar per bars(apply(bars, #:('pbbartoggles:name)));
+		,
+			toggles:name:"state";
+		);
+	);
+
+	state; // Return
+);
+
+// Overwrite divomath update results(): no results of its own, the state is reported, so it can be
+// checked and referenced from other slides
+divomath update results() := if(ISDIVOMATH,
+	divomath clear results();
+
+	regional(dmstate);
+	dmstate = divomath set state();
+	forall(keys(dmstate), divomath put result(#, dmstate:#));
+
+	divomath post results();
+);
 
 
 // ===================== //
@@ -523,10 +625,13 @@ new Percentagebar(coord, width, height, value, precision, divisions, baseval, un
 
 		// Send updated value to SL
 		post value("percentagevalue", my("value"), MSGTOKEN);
+
+		percentagebar push results();
 	);
 
 	o:"click" := if(my("isclickable"),
 		my("setvalue");
+		percentagebar push results();
 	);
 	
 	o:"setvalue" := (
@@ -573,27 +678,39 @@ offsetx = [togglepad, togglepad];
 offsety = [0,UISCALE*togglesize/2+marginy];
 anchorpoint = VRBOTTOMLEFT + offsetx; // bottom left corner of bottommost toggle in col 1.
 
+// Parameter "panelposition" moves the whole panel, the textfields and buttons follow the toggles
+if(percentagebar is point(panelposition),
+	anchorpoint = panelposition;
+,
+	if(!isundefined(panelposition), warn at("VAM percentagebar", "panelposition braucht [x,y], die Schalter bleiben unten links"));
+);
+
+// Start state of a toggle, for a toggle belonging to a bar the one of the active bar
+percentagebar toggle start(name) := percentagebar flag for bar('pbtogglestates:name,
+	if(contains(keys('pbbartoggles), name), activebar, 1)
+);
+
 toggles = {
 	// COL 1
 	"percentage"	:	new Toggle(
 										if(!isundefined(pospercentage), pospercentage,anchorpoint + 4 * offsety),
-										togglesize, statepercentage, "Anteil", 14
+										togglesize, percentagebar toggle start("percentage"), "Anteil", 14
 									),
 	"part"				: new Toggle(
 										if(!isundefined(pospart), pospart,anchorpoint + 3 * offsety),
-										togglesize, statepart, "Teil", 14
+										togglesize, percentagebar toggle start("part"), "Teil", 14
 									),
 	"basevalue"		: new Toggle(
 										if(!isundefined(posbasevalue), posbasevalue,anchorpoint + 2 * offsety),
-										togglesize, statebasevalue, "Ganzes", 14
+										togglesize, percentagebar toggle start("basevalue"), "Ganzes", 14
 									),
 	"parts"				:	new Toggle(
 										if(!isundefined(posparts), posparts,anchorpoint + 1 * offsety),
-										togglesize, stateparts, "Werte unten", 14
+										togglesize, percentagebar toggle start("parts"), "Werte unten", 14
 									),
 	"percentages" : new Toggle(
 										if(!isundefined(pospercentages), pospercentages,anchorpoint),
-										togglesize, statepercentages, "Prozente oben", 14
+										togglesize, percentagebar toggle start("percentages"), "Prozente oben", 14
 									)
 };
 
@@ -603,23 +720,23 @@ anchorpoint = anchorpoint + offsetx;// bottom left corner for col 2.
 
 toggles:"arch" = new Toggle(
 	if(!isundefined(posarch), posarch,anchorpoint + 4 * offsety),
-	togglesize, statearch, "Bögen", 14
+	togglesize, percentagebar toggle start("arch"), "Bögen", 14
 );
 toggles:"div" = new Toggle(
 	if(!isundefined(posdiv), posdiv,anchorpoint + 3 * offsety),
-	togglesize, statediv, "Schritte", 14
+	togglesize, percentagebar toggle start("div"), "Schritte", 14
 );
 toggles:"showtf-div" = new Toggle(
 	if(!isundefined(posshowtfdiv), posshowtfdiv,anchorpoint + 2 * offsety),
-	togglesize, stateshowtfdiv, "Anzahl der Schritte:", 14
+	togglesize, percentagebar toggle start("showtf-div"), "Anzahl der Schritte:", 14
 );
 toggles:"showtf-divpercentage" = new Toggle(
 	if(!isundefined(posshowtfdivpercentage), posshowtfdivpercentage,anchorpoint + 1 * offsety),
-	togglesize, stateshowtfdivpercentage, "Größe des Schritts in %", 14
+	togglesize, percentagebar toggle start("showtf-divpercentage"), "Größe des Schritts in %", 14
 );
 toggles:"showtf-divvalue" = new Toggle(
 	if(!isundefined(posshowtfdivvalue), posshowtfdivvalue,anchorpoint),
-	togglesize, stateshowtfdivvalue, "Größe des Schritts" + if(unit=="",":", " in " + unit + ":"), 14
+	togglesize, percentagebar toggle start("showtf-divvalue"), "Größe des Schritts" + if(unit=="",":", " in " + unit + ":"), 14
 );
 
 // COL 3 ... has to be moved to the right, once textfields and buttons are placed
@@ -629,19 +746,19 @@ anchorpoint = anchorpoint + offsetx;// bottom left corner for col 2.
 
 toggles:"showtf-perc"	= new Toggle(
 	if(!isundefined(posshowtfperc), posshowtfperc,anchorpoint + 3 * offsety),
-	togglesize, stateshowtfperc, "Eingabe Anteil", 14
+	togglesize, percentagebar toggle start("showtf-perc"), "Eingabe Anteil", 14
 );
 toggles:"showtf-value" = new Toggle(
 	if(!isundefined(posshowtfvalue), posshowtfvalue,anchorpoint + 2 * offsety),
-	togglesize, stateshowtfvalue, "Eingabe Teil", 14
+	togglesize, percentagebar toggle start("showtf-value"), "Eingabe Teil", 14
 );
 toggles:"showtf-base"	= new Toggle(
 	if(!isundefined(posshowtfbase), posshowtfbase,anchorpoint + 1* offsety),
-	togglesize, stateshowtfbase, "Eingabe Ganzes", 14
+	togglesize, percentagebar toggle start("showtf-base"), "Eingabe Ganzes", 14
 );
 toggles:"overflow" = new Toggle(
 	if(!isundefined(posoverflow), posoverflow,anchorpoint),
-	togglesize, stateoverflow, "Overflow", 14
+	togglesize, percentagebar toggle start("overflow"), "Overflow", 14
 );
 
 // D.2 | Init Text Inputs for (sub)divisions and base value
@@ -664,6 +781,12 @@ textfields:"basevalue"		= new TextInput(toggles:"showtf-base":"labelcoord" + off
 
 'generictextfieldhandle = bar;
 'generickeyboardcoord = VRTOPRIGHT - [1,1] * (4*textfields:"value":"keysize" + 3*.2) * UISCALE - [togglepad,togglepad];
+// Parameter "poskeyboard": bottom left corner of the keyboard
+if(percentagebar is point(poskeyboard),
+	'generickeyboardcoord = poskeyboard;
+,
+	if(!isundefined(poskeyboard), warn at("VAM percentagebar", "poskeyboard braucht [x,y], die Tastatur bleibt oben rechts"));
+);
 'generickeyboardoffset = [0,0];
 'genericcleanupfunction := (
 	regional(othertextfields);
@@ -702,6 +825,7 @@ textfields:"divisions":"onupdate" := (
 	,
 		"error";
 	);
+	percentagebar push results();
 );
 
 // Config percentage related subdivisions tf -- COL 2.2
@@ -721,6 +845,7 @@ textfields:"divisions-percentage":"onupdate" := (
 		"error";
 	);
 	self():"handle":"divisions" = parse(textfields:"divisions":"value");
+	percentagebar push results();
 );
 
 // Config value related subdivisions tf -- COL 2.3
@@ -742,6 +867,7 @@ textfields:"divisions-value":"onupdate" := (
 	);
 
 	self():"handle":"divisions" = parse(textfields:"divisions":"value");
+	percentagebar push results();
 );
 
 // Config percentage tf -- COL 3.1
@@ -765,6 +891,7 @@ textfields:"percentage":"onupdate" := (
 
 	// Update bar
 	my("handle"):"value" = parse(my("value")) / 100;
+	percentagebar push results();
 );
 
 // Config value tf -- COL 3.2
@@ -784,6 +911,7 @@ textfields:"value":"onupdate" := (
 
 	// Update bar
 	my("handle"):"value" = parse(my("value")) / my("handle"):"basevalue";
+	percentagebar push results();
 );
 
 // Config base value tf -- COL 3.3
@@ -815,7 +943,8 @@ textfields:"basevalue":"onupdate" := (
 	my("handle"):"value" = parse(textfields:"percentage":"value") / 100;
 	my("handle"):"basevalue" = parse(my("value"));
 
-	// Update the other two division fields with new bar value (although they should not change)
+	// Update the other two division fields with new bar value (although they should not change).
+	// This reports to divomath as well.
 	textfields:"divisions-value":"onupdate";
 );
 
@@ -906,7 +1035,7 @@ buttons:"plusdiv-value":"cornerradius" = .35;
 buttons:"plusdiv-value":"script" := (
 	regional(val);
 	val = parse(my("handle"):"value");
-	val = min(bar:"basevalue",val+1);
+	val = min(my("handle"):"handle":"basevalue",val+1);
 	my("handle"):"value" = val + "";
 	my("handle"):"onupdate";
 );
@@ -942,6 +1071,7 @@ buttons:"fixbase":"script" := (
 	set my("label", LOCK);
 	buttons:"fixvalue":"label" = UNLOCK;
 	buttons:"fixpercentage":"label" = UNLOCK;
+	percentagebar push results();
 );
 
 // Config buttons for (current) value
@@ -975,6 +1105,7 @@ buttons:"fixvalue":"script" := (
 	set my("label", LOCK);
 	buttons:"fixbase":"label" = UNLOCK;
 	buttons:"fixpercentage":"label" = UNLOCK;
+	percentagebar push results();
 );
 
 // Config buttons for percentage
@@ -1009,6 +1140,7 @@ buttons:"fixpercentage":"script" := (
 	set my("label", LOCK);
 	buttons:"fixbase":"label" = UNLOCK;
 	buttons:"fixvalue":"label" = UNLOCK;
+	percentagebar push results();
 );
 
 // fix for iPad pen issue: debounce clicks on all percentagebar buttons
@@ -1110,6 +1242,9 @@ toggles:"div":"script" := if(!my("state"),
 	eval(toggles:"arch":"setstate", 'newstate->false);
 );
 
+// A click on a toggle reports to divomath, once its script and the toggles it switches are done
+forall(values(toggles), t, t:"onclick" := percentagebar push results());
+
 
 // D.4b | Reconfigure positioning in COL 3.
 // ===================================================================================
@@ -1131,30 +1266,31 @@ apply([buttons:"pluspercentage", buttons:"plusvalue", buttons:"plusbase",
 // D.5 | Init Percentagebar
 // ===================================================================================
 bars = [];
-if(numberofbars <= 1, // build one bar
-	bar = new Percentagebar(barposition, barwidth, barheight, barvalue, barprecision, subdivisions, basevalue, unit);
+// Value, steps and base value of each bar, from a single value or a list (see "percentagebar for bar")
+if('pbbarcount <= 1, // build one bar
+	bar = new Percentagebar(barposition, barwidth, barheight, percentagebar for bar(barvalue, 1, 0), barprecision,
+		percentagebar for bar(subdivisions, 1, 1), percentagebar for bar(basevalue, 1, 1000), unit);
 	bars = bars :> bar;
 , // ELSE: more than one bar
-	barwidth = barwidth - (numberofbars-1) * barpadding;
-	barwidth = barwidth / numberofbars;
+	barwidth = barwidth - ('pbbarcount-1) * barpadding;
+	barwidth = barwidth / 'pbbarcount;
 
-	repeat(numberofbars,
-		bar = new Percentagebar(barposition, barwidth, barheight, barvalue, barprecision, subdivisions, basevalue, unit);
+	repeat('pbbarcount, i,
+		bar = new Percentagebar(barposition, barwidth, barheight, percentagebar for bar(barvalue, i, 0), barprecision,
+			percentagebar for bar(subdivisions, i, 1), percentagebar for bar(basevalue, i, 1000), unit);
 		barposition = barposition + [barwidth+barpadding, 0];
 		bars = bars :> bar;
 	);
 );
 
-forall(bars, bar,
-	bar:"drawpercentagelabels"	= toggles:"percentages":"state";
-	bar:"drawvaluelabels"				= toggles:"parts":"state";
-	bar:"drawbasevaluelabel"		= toggles:"basevalue":"state";
-	bar:"drawcurrentpercentage"	= toggles:"percentage":"state";
-	bar:"drawcurrentvalue"			= toggles:"part":"state";
-	bar:"drawarches"						= toggles:"arch":"state";
-	bar:"canoverflow"						= toggles:"overflow":"state";
-	bar:"drawsteps" 						= toggles:"div":"state";
+// The toggles belonging to a bar: every bar starts with its own state (see 'pbbartoggles)
+forall(1..length(bars), i,
+	forall(keys('pbbartoggles), name,
+		bars_i:('pbbartoggles:name) = percentagebar flag for bar('pbtogglestates:name, i);
+	);
+);
 
+forall(bars, bar,
 	bar:"standardTicks"	= 'standardTicks;
 	
 	// Add handles to bar for all the UI stuff
@@ -1172,7 +1308,7 @@ forall(bars, bar,
 );
 
 // Update handles for textfields, since bar wasn't defined earlier
-'generictextfieldhandle = bars_1;
+'generictextfieldhandle = bars_(activebar);
 
 obj = obj ++ if(showbuttons, values(toggles), []);
 // Names may be written with or without hyphen ("showtf-div" or "showtfdiv"), the
@@ -1206,7 +1342,7 @@ obj = obj :> arch2;
 obj = obj :> agg;
 obj = obj ++ bars;
 
-bars_1:"toggleactive";
+bars_(activebar):"toggleactive";
 
 // Call toggle scripts for G,P,p toggle to put in textfields approriately
 toggles:"showtf-base":"script";
@@ -1226,7 +1362,10 @@ if(!showbuttons % contains(hidetoggles,"showtf-div"),
 
 // Call correct fix toggle script
 if(to bool(keepstable=="basevalue"), buttons:"fixbase":"script");
-if(to bool(keepstable=="value"), buttons:"value":"script");
-if(to bool(keepstable=="percentage"), buttons:"percentage":"script");
+if(to bool(keepstable=="value"), buttons:"fixvalue":"script");
+if(to bool(keepstable=="percentage"), buttons:"fixpercentage":"script");
+
+// From now on interactions report to divomath
+'pbready = true;
 
 ); // end vam-if

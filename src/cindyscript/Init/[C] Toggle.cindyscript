@@ -5,6 +5,7 @@
 * 2027-07-27: Add idempotent setstate() method
 * 2026-12-02: Add "locked": shown, but clicks don't change it (setstate still does)
 * 2026-12-02: Add "labelcolor", the label referred to the undefined dzlmcolordark (drawn black)
+* 2026-12-16: Add "onclick": runs after a click, unlike "script" not after setstate
 ************************************************************************************************/
 
 /**
@@ -105,6 +106,9 @@ new Toggle(coord,width,state,label,fontsize) := (
 
 		// Execute custom script
 		my("script");
+
+		// Hook for the VAM, run after a click only, not by setstate
+		my("onclick");
 	);
 
 	o:"setstate" := if(!isundefined('newstate) & my("state") != 'newstate, // eval mit 'newstate -> true/false
@@ -122,6 +126,7 @@ new Toggle(coord,width,state,label,fontsize) := (
 	);
 
 	o:"script" := (); // Can have script in the same way as Button has
+	o:"onclick" := (); // Runs after "script", but only when the toggle is clicked (see click)
 
 	o; // Return the toggle.
 );
